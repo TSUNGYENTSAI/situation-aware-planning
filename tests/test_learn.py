@@ -9,7 +9,7 @@ torch = pytest.importorskip("torch")
 from learn.drivers import MOVES, PACES, Driver, build, expert, name_of
 from learn.judge import Judged, contacts
 from learn.model import WEIGHTS, driver
-from learn.observe import CHANNELS, SCALE, Eyes, visible
+from learn.observe import CHANNELS, SCALE, Eyes
 from learn.train import mirror
 from saplan.facts import against_lane
 from saplan.rules import Rulebook
@@ -41,8 +41,7 @@ def test_it_sees_only_what_the_robot_knows():
     sim = run(None, seed=3, seconds=40)
     r, eyes = sim.robots[0], Eyes(sim.world)
     before, goal = eyes(sim, r)
-    seen = visible(sim, r)
-    hidden = [m for m in sim.movers if m not in seen]
+    hidden = [m for m in sim.movers if m not in r.seen]
     dark = [c for c, p in sim.world.places.items() if p.dirs and c not in sim.world.view(r.cell, sim.book["sight"])
             and max(abs(c[0] - r.cell[0]), abs(c[1] - r.cell[1])) <= 10]
     assert hidden and dark
@@ -51,7 +50,9 @@ def test_it_sees_only_what_the_robot_knows():
     after, goal2 = eyes(sim, r)
     assert (before == after).all() and (goal == goal2).all()
     r.things.add(dark[0])                                                      # once it knows, the picture changes
-    assert (eyes(sim, r)[0] != before).any()
+    noticed, _ = eyes(sim, r)
+    r.seen.append(hidden[0])
+    assert (noticed != before).any() and (eyes(sim, r)[0] != noticed).any()
 
 
 def test_a_mirrored_building_gives_the_mirrored_picture():

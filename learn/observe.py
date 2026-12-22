@@ -1,7 +1,7 @@
 """What the learned driver gets to see: a small picture of the floor around the robot, turned so that it always looks up.
 
-Everything in it is something the robot knows: the building, the things it has noticed (`sim.known`), and the people it
-can see right now. Nothing here looks at `world.boxes` or at somebody out of sight (tests/test_learn.py checks that).
+Everything in it is something the robot knows: the building, the things it has noticed (`robot.things`), and the people
+it can see right now (`robot.seen`). Nothing here looks at `world.boxes` or at `sim.movers` (tests/test_learn.py checks).
 
 The goal enters the way a satnav would give it: how much closer to the goal each cell is, measured over bare floor.
 That measure knows racks, but no lanes, rules, things or people.
@@ -22,12 +22,6 @@ CHANNELS = ("floor", "lane_ahead", "lane_left", "lane_back", "lane_right", *PLAC
 SCALE = 64                                          # pictures are stored as int8
 _AT = CHANNELS.index
 _AHEAD, _ACROSS = np.meshgrid(np.arange(R, -R - 1, -1), np.arange(R, -R - 1, -1), indexing="ij")
-
-
-def visible(sim, r):
-    """The people this robot can see now; the same test as Simulation._look."""
-    view = sim.world.view(r.cell, sim.book["sight"])
-    return [m for m in sim.movers if m.cell in view or tuple(map(round, m.pos)) in view]
 
 
 def floor_distance(world, goal) -> dict:
@@ -88,7 +82,7 @@ class Eyes:
 
         for x, y in r.things:
             mark("known_thing", x, y)
-        for m in visible(sim, r):
+        for m in r.seen:
             i, j = ego(*m.pos)
             for a in (math.floor(i), math.floor(i) + 1):          # spread over the cells it covers
                 for b in (math.floor(j), math.floor(j) + 1):

@@ -85,9 +85,8 @@ def one(args):
 
 
 def evaluate(seeds, workers=3):
-    """Everybody in every case; the controls only in the known building. Yields the rows case by case."""
-    for case in CASES:
-        who = [*DRIVERS, *(CONTROLS if case == "known building" else ())]
+    """Everybody in every case, then the controls in the known building. Yields the rows bit by bit."""
+    for case, who in [(case, DRIVERS) for case in CASES] + [("known building", CONTROLS)]:
         with ProcessPoolExecutor(workers) as pool:
             yield list(pool.map(one, [(case, d, s) for d in who for s in range(seeds)], chunksize=2))
 
@@ -161,7 +160,7 @@ if __name__ == "__main__":
         for rows in evaluate(int(what)):
             data["rows"] += rows
             save(data)
-            print(rows[0]["case"], "done", flush=True)
+            print(rows[0]["case"], "-", ", ".join(dict.fromkeys(r["driver"] for r in rows)), flush=True)
     save(data)
     if what != "time":
         print(table(data["rows"]))
