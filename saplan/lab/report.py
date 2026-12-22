@@ -342,7 +342,7 @@ def _numbers(study):
                     f'<td class="n" data-label="with it">{b.mean():.{digits}f}</td><td>{_strip(a, b, sign, margin, digits, sorted((sign * low, sign * high)))}</td>'
                     f'<td class="n sure">{_signed(mean, digits)}<br>{_signed(low, digits)} to {_signed(high, digits)}</td></tr>')
     each = "Each dot is one day" if sample.n <= MANY else "The higher a column, the more days"
-    return (f'<h2>What changed, day by day</h2><p class="soft">{each}: how much better (right) or worse (left) it went with the change. The black dot is the '
+    return (f'<h2>What changed, day by day</h2><p class="soft">{each}: how much better (right) or worse (left) it went with the change. The big dot is the '
             f'average, with how far it could be off. The red area is further than the requirements allow.</p><div class="card"><table class="numbers"><thead><tr><th>Measure</th>'
             f'<th class="n">Today</th><th class="n">With it</th><th><span class="ends"><span>← worse</span><span>better →</span></span></th><th class="n">Difference</th></tr></thead>{"".join(rows)}</table></div>')
 
@@ -366,7 +366,7 @@ def _strip(a, b, sign, margin, digits, span):
     if len(d) > MANY:
         level, columns = 35, Counter(round(x(v) / 6) for v in d)
         dots = [f'<rect class="day" x="{6 * slot - 2.5:.1f}" y="{30 - 27 * k / max(columns.values()):.1f}" width="5" height="{27 * k / max(columns.values()):.1f}">'
-                f'<title>{k} days</title></rect>' for slot, k in columns.items()]
+                f'<title>{k} day{"s" * (k > 1)}</title></rect>' for slot, k in columns.items()]
     for n in sorted(range(len(d)), key=lambda n: abs(d[n])) if len(d) <= MANY else ():
         slot = round(x(d[n]) / 6)
         up = taken[slot] = taken.get(slot, -1) + 1
