@@ -87,10 +87,11 @@ def decide(findings, aim, changed, sure=95):
     if not changed:
         return "no effect", "Not one decision came out differently."
     if broken:
-        return "reject", ("It does what was asked for, but " if aim and aim.status == "met" else "With the change, ") + _and([price(f) for f in broken]) + "."
+        good = "It does what was asked for, but at" if aim and aim.status == "met" else "It comes at"
+        return "reject", f"{good} a price the requirements do not allow: {'; '.join(price(f) for f in broken)}."
     if unsure:
         good = "It does what was asked for, but" if aim and aim.status == "met" else "It is not clear that it does what was asked for, and" if aim else "So far"
-        return "not decided", f"{good} these days do not settle whether {_and([price(f) for f in unsure])}."
+        return "not decided", f"{good} these days are too few to tell whether it keeps to this: {_and(['“' + f.say + '”' for f in unsure])}."
     if aim and aim.status != "met":
         return "not decided", "It breaks nothing, but it is not shown to do what was asked for."
     return "accept", "It does what was asked for and breaks nothing on the list." if aim else "It breaks nothing on the list."
@@ -99,10 +100,7 @@ def decide(findings, aim, changed, sure=95):
 def price(f):
     """What a finding costs, in words."""
     name, unit, _, digits = MEASURES[f.measure]
-    if f.measure == "jobs":
-        change = 100 * (f.proposed / f.today - 1)
-        return f"the robot gets {abs(change):.0f} % {'less' if change < 0 else 'more'} done"
-    return f"{name} goes from {f.today:.{digits}f} to {f.proposed:.{digits}f}{' ' + unit if unit else ''}"
+    return f"{name}, {f.proposed:.{digits}f} instead of {f.today:.{digits}f}{' ' + unit if unit else ''}"
 
 
 def _and(items):

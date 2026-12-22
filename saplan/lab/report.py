@@ -15,7 +15,6 @@ from ..world import World
 from . import floor
 from .days import FUTURE, SIDES, weigh
 from .measure import MEASURES
-from .verdict import price
 
 LIGHT = {"page": "#f7f6f3", "card": viz.PAPER, "ink": viz.INK, "soft": "#5f5e5a", "faint": "#8f8f89", "line": "#dddcd6",
          "tint": "#e6f0fc", "old": viz.OTHER, "new": viz.EGO, "good": "#2b7a4b", "bad": "#c22f30", "warn": "#b0560f",
@@ -445,7 +444,7 @@ def _weight(survey, i):
 
 def _loss(f):
     name, _, _, digits = MEASURES[f.measure]
-    return price(f).replace("the robot gets", "gets") if f.measure == "jobs" else f"{name} {f.today:.{digits}f} → {f.proposed:.{digits}f}"
+    return f"{name} {f.today:.{digits}f} → {f.proposed:.{digits}f}"
 
 
 def rulebook_page(survey) -> str:
