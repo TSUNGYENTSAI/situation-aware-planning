@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import time
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -104,7 +105,7 @@ def study(proposal: change.Change, wanted: dict, number=None, workers=WORKERS) -
     return {**out, "verdict": said, "reason": reason, "sample": sample, "findings": findings, "aim": aim, "moments": moments,
             "cards": [(kind, m, film) for (kind, m), film in zip(chosen, films)],
             "asked": sum(d["asked"] for d in driven), "differed": sum(d["differed"] for d in driven),
-            "alive": {side: set().union(*alive[i::2]) for i, side in enumerate(days.SIDES)}, "seconds": time.perf_counter() - begin}
+            "alive": {side: sum(alive[i::2], start=Counter()) for i, side in enumerate(days.SIDES)}, "seconds": time.perf_counter() - begin}
 
 
 def main():

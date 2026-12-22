@@ -45,7 +45,7 @@ def page(study) -> str:
     world = World(study["scene"])
     driven = "sample" in study
     parts = [_head(study), _diff(study["change"], study["books"]), _facts(study)]
-    if driven:
+    if driven and study["verdict"] != "no effect":
         parts += [_needs(study), _moments(study, world), _numbers(study)]
     parts += [_checks(study, world), _foot(study)]
     films = [[_only_near(film[side], box) for side in SIDES] for box, film in _boxes(study, world)] if driven else []
@@ -79,7 +79,10 @@ def why(study) -> str:
         cause = f" The cause is {_list(sorted(rules))}." if len(rules) == 1 else f" These rules cause it together: {_list(sorted(rules))}." if rules else ""
         return f"The robot could no longer serve {_list(study['lost'])}.{cause} Found by looking at the map, before driving a single metre."
     if study["verdict"] == "no effect":
-        return f"{study['asked']:,} decisions, and not one came out differently. {_hint(study)}".strip()
+        aim, sample = study["aim"], study["sample"]
+        already = (f" There was nothing to change either: in {sample.hours:.1f} h of today's driving, “{MEASURES[aim.measure][0]}” did not happen once."
+                   if aim and not aim.today and aim.say.startswith("less") else "")
+        return f"{sample.n} days, each driven twice, and not one of them went differently. {_hint(study)}{already}".strip()
     return study["reason"]
 
 
@@ -367,14 +370,14 @@ def _checks(study, world):
         items.append(("good", f"All {len(world.stations)} stations can still be reached and left, and the robot may stand there."))
     if "alive" in study:
         today, proposed = study["books"]
-        silent = {side: [i for i in book.rules if i not in study["alive"][side]] for side, book in zip(SIDES, study["books"])}
-        lately = [i for i in silent["proposed"] if i in study["alive"]["today"]]
+        silent = {side: [i for i in book.rules if not study["alive"][side][i]] for side, book in zip(SIDES, study["books"])}
+        lately = [i for i in silent["proposed"] if study["alive"]["today"][i] >= 5]
         if lately:
-            items.append(("warn", f"With the change, {_list(lately)} no longer applied anywhere. Is it still needed?"))
+            items.append(("warn", f"With the change, {_list(lately)} had nothing left to decide on the two days looked at: other rules got there first. Still needed?"))
         if silent["today"]:
-            items.append(("soft", f"Did not apply anywhere on these days, so nothing was learned about them: {_list(silent['today'])}."))
+            items.append(("soft", f"Never applied on the two days looked at, so nothing was learned about: {_list(silent['today'])}."))
         if not lately and not silent["today"]:
-            items.append(("good", "Every rule applied at least once on these days."))
+            items.append(("good", "Every rule applied at least once on the two days looked at."))
     return f'<h2>Is the rulebook in order?</h2><ul class="checks">{"".join(f"<li>{icon(t)}{escape(x)}</li>" for t, x in items)}</ul>{extra}'
 
 
@@ -400,6 +403,8 @@ def text(study) -> str:
     out = [change.title, f'  "{change.request}"', *(f"  {s} {line.strip()}" for s, line in change.diff() if s != " "), "",
            f"{VERDICT[study['verdict']][2].upper()}. {why(study)}"]
     aim = study.get("aim")
+    if study["verdict"] == "no effect":
+        return "\n".join(out)
     rows = [(aim, "done" if aim.status == "met" else "not done" if aim.status == "broken" else "not sure", "Asked for: " + aim.say)] if aim else []
     for f, state, say in rows + [(f, STATE[f.status][1], f.say) for f in study.get("findings", [])]:
         _, unit, _, digits = MEASURES[f.measure]

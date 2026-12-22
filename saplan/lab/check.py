@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import functools
+from collections import Counter
 
 from .. import facts
 from ..rules import Constraints, Rulebook
@@ -93,18 +94,20 @@ class _Watching(Rulebook):
         return [(rule, noting(rule, fact)) for rule, fact in super().select(kind, table, without)]
 
 
-def alive(driver: Driver, scene, seed, ticks, every=16) -> set:
-    """Ids of the rules whose fact held at least once on something the search looked at during a day."""
-    watching = _Watching(driver.book.data)
-    spy = Driver(watching)
+def alive(driver: Driver, scene, seed, ticks, every=8) -> Counter:
+    """{rule id: at how many moments of a day its fact held on something the search looked at}"""
+    watching, counts = _Watching(driver.book.data), Counter()
+    spy, on_the_map = Driver(watching), {i for i, rule in driver.book.rules.items() if rule["where"] in facts.STATIC}
 
     def planner(sim, robot, without=()):
         if sim.now % every == 0:
             spy(sim, robot)
+            counts.update(watching.alive)
+            watching.alive &= on_the_map                    # what holds on the map keeps holding; the rest must show itself again
         return driver(sim, robot, without)
 
     Simulation(scene, driver.book, seed, planner=planner, explain=False).run(ticks * TICK)
-    return watching.alive
+    return counts
 
 
 def influence(driver: Driver, scene, seed, ticks, every=8):
