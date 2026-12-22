@@ -22,7 +22,7 @@ The guard is about 45 lines ([`drivers.py`](drivers.py)). It names no situation 
 
 **What it answers** is one of seven moves (stay, ahead, left, right, back, slide left, slide right) and one of three speeds. So it has to learn the speed rules too, and it can break them.
 
-**How it learned:** 600 runs driven by the rules, in the known warehouse and in 450 random ones, then 200 runs in which the network drove and the rules said what they would have done (DAgger). About 139,000 decisions, 1.7 million weights, 17 minutes on a busy laptop.
+**How it learned:** 600 runs driven by the rules, in the known warehouse and in 450 random ones, then 200 runs in which the network drove and the rules said what they would have done (DAgger). About 139,000 decisions, 1.7 million weights, 17 minutes in all on a busy laptop.
 
 ## Same jobs, same dice
 
@@ -45,9 +45,9 @@ Seeds, one building and the size of the crowd were never seen in training. Every
 
 Jobs and steps: 40 runs per line. Contacts: 240 runs per line, because they are rare. A contact is touching a person, a forklift or a thing while moving, checked against where everything really was.
 
-- **In the building it knows, the network is as good as its teacher.** Elsewhere it does slightly fewer jobs, 4 to 8 % less.
-- **It makes few mistakes, but it makes them everywhere.** About one step in 140 breaks a rule, and only 11 of 40 runs in the known building were without a mistake. Eight times in 720 runs it drove into a box that it knew about. It never touched a person. The rules and the guarded network had no contact in 720 runs each.
-- **The guard is cheap.** It overrules the network about once or twice per run, and costs no jobs that we could measure.
+- **In the building it knows, the network is as good as its teacher.** In the new building it does 8 % fewer jobs, in the crowd 5 %.
+- **It makes few mistakes, but it makes them everywhere.** One decision in 140 breaks a rule in the known building, one in 85 in the crowd. Only 11 of 40 runs in the known building were without a mistake. In 8 of 720 runs it drove into a box that it knew about. It never touched a person. The rules and the guarded network had no contact in 720 runs each; that difference is unlikely to be luck (p < 0.01).
+- **The guard is cheap.** It overrules the network one to two times per run, and costs no jobs compared with the network alone.
 - **The network does add something.** Without any learning, "drive towards the goal" with the same guard does 4.0 jobs in the known building, 1.1 fewer than the rules. Without the guard it touches somebody or something in 40 of 40 runs.
 
 ## A rule is changed after training
@@ -56,9 +56,9 @@ Jobs and steps: 40 runs per line. Contacts: 240 runs per line, because they are 
 
 The grey bars are the same drivers under the old rulebook, counted against the new line. 40 runs per bar.
 
-- **A new `forbid` or a new `limit`:** the guarded network follows from the first step, without training. It pays about what the rules pay for obeying. The network alone goes on as before. Of course it does: nobody told it.
+- **A new `forbid` or a new `limit`:** the guarded network follows from the first step, without training. Obeying the first one costs it half a job per run, the same as the rules. The network alone goes on as before. Of course it does: nobody told it.
 - **A new price:** the guard does nothing. It only looks at what is not allowed, and a price allows everything. The search follows this change as well.
-- **Obeying is not the same as knowing what to do.** In the warehouse, the guarded network keeps up with the rules because the clutter is gone after 30 to 80 seconds. Often it just moves about in front of the box until then. If nobody takes the box away, it never arrives (picture at the top; we stopped after 2 minutes).
+- **Obeying is not the same as knowing what to do.** In the warehouse, the guarded network keeps up with the rules because the clutter is gone after 30 to 80 seconds. In many of the runs we looked at, it just moves about in front of the box until then. If nobody takes the box away, it never arrives (picture at the top; we stopped after 2 minutes).
 
 ![Side by side: the same moment with the network alone and with the guard. Somebody stands in the lane. The network alone passes on the wrong side of the road; the guarded one backs up, waits and takes another way. Both arrive.](side_by_side.gif)
 
@@ -87,7 +87,7 @@ It picked up all of them to a large part. What depends only on the place is lear
 - **DAgger made no difference that we could measure** (5.2 jobs and 1.2 wrong steps before, 5.0 and 1.4 after, 40 runs each). Plain copying was already enough here.
 - **Everybody has the same protective stop.** The simulator makes any robot stand still when somebody steps onto the piece of floor it is entering. The plain network has it too.
 - **One new building** was tested, drawn by hand. The people are simulated, and polite: they stop or walk around the robot.
-- **Time:** one decision of the network takes 0.9 ms, with the guard 1.4 ms, and never more than 5 ms. The search takes 0.3 ms in most cases but up to 430 ms when the map has changed (120 ms if only the changed part is redone, as we do here). The search is plain Python and the network is not, so this is about steadiness, not about speed.
+- **Time:** one decision of the network takes 0.9 ms, with the guard 1.4 ms on average and 5 ms at worst (4 runs). The search takes 0.3 ms in most cases but up to 430 ms when the map has changed (120 ms if only the changed part is redone, as we do here). The search is plain Python and the network is not, so this is about steadiness, not about speed.
 
 ## Try it
 
@@ -97,7 +97,7 @@ pytest tests/test_learn.py               # uses the weights in this folder
 
 python -m learn.figures detour           # the picture at the top, from scratch
 python -m learn.evaluate table           # the stored results; `40` instead of `table` measures what is missing
-python -m learn.train                    # collect and train again, about 15 minutes, no GPU farm needed
+python -m learn.train                    # collect and train again; 17 minutes here, on a laptop GPU
 ```
 
 | File | What is in it |
