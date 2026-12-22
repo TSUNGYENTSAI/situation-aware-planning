@@ -1,5 +1,7 @@
 # Situation-aware planning
 
+[繁體中文](README.zh-TW.md)
+
 **A warehouse robot that knows what places mean, drives by rules it can explain, and looks only as far ahead as the situation demands.**
 
 ![One robot in a warehouse it shares with people. A label next to it says which rule shapes its plan at that moment.](docs/hero.gif)
@@ -15,7 +17,7 @@ So behaviour is changed by editing a line, not a branch:
 ```mermaid
 flowchart LR
     M["Semantic map<br/>lanes, crossings, walkways,<br/>one-lane aisles, blind corners"] --> F
-    S["What it sees<br/>people, forklifts, things"] --> F["Facts<br/><i>somebody will be there</i><br/><i>no passing place in here</i>"]
+    S["What it sees<br/>people, forklifts, things"] --> F["Facts<br/>somebody will be there,<br/>no passing place in here"]
     R["Rulebook<br/>forbid · no stop · limit · cost"] --> C["Constraints"]
     F --> C
     C --> P["Search<br/>cell × heading × time"]
