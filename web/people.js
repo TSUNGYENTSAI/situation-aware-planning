@@ -3,6 +3,7 @@
 "use strict";
 
 const PREDICT = 8;      // ticks a moving person is extrapolated; after that we admit we do not know
+const MARGIN = 0.04;    // [m] added to a body; a forklift in the middle of its lane must not spill into the next one
 const CLOSE = 1.6;      // [m] what counts as close to somebody
 const KINDS = { walker: { speed: 1.1, body: 0.25, gap: 0.9 }, forklift: { speed: 1.0, body: 0.45, gap: 2.4 } };
 
@@ -150,7 +151,7 @@ class Outlook {
         for (let cx = Math.floor(x - 2); cx <= Math.ceil(x + 2); cx++) for (let cy = Math.floor(y - 2); cy <= Math.ceil(y + 2); cy++) {
           const gap = Math.hypot(Math.max(Math.abs(cx - x) - 0.5, 0), Math.max(Math.abs(cy - y) - 0.5, 0)), cell = world.id(cx, cy);
           if (cell < 0) continue;
-          if (gap < m.body + 0.08) taken.add(cell);
+          if (gap < m.body + MARGIN) taken.add(cell);
           if (gap < CLOSE - 0.5) close.add(cell);
         }
         const here = world.places.get(world.at([x, y]));

@@ -31,7 +31,7 @@ header a { color: var(--soft); font-size: 13px; }
 main { display: grid; gap: 10px 20px; padding: 0 20px 14px; grid-template-columns: minmax(0, 1fr) 372px;
   grid-template-rows: auto auto minmax(300px, 1fr) auto; height: calc(100vh - 54px); min-height: 640px;
   grid-template-areas: "situations rules" "say rules" "stage rules" "ahead rules"; }
-#situations { grid-area: situations; display: flex; gap: 6px; }
+#situations { grid-area: situations; display: flex; flex-wrap: wrap; gap: 6px; }
 #say { grid-area: say; }
 #stage { grid-area: stage; display: flex; flex-direction: column; min-height: 0; }
 #ahead { grid-area: ahead; }
@@ -150,7 +150,7 @@ code, pre { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
   header { padding: 12px 14px 8px; flex-wrap: wrap; gap: 2px 16px; }
   h1 { font-size: 18px; }
   main { display: flex; flex-direction: column; height: auto; min-height: 0; padding: 0 0 24px; gap: 10px; }
-  #situations { overflow-x: auto; padding: 2px 14px; scrollbar-width: none; }
+  #situations { flex-wrap: nowrap; overflow-x: auto; padding: 2px 14px; scrollbar-width: none; }
   #say { padding: 0 14px; }
   #say span { flex: 1 1 200px; }
   #stage { position: sticky; top: 0; z-index: 2; background: var(--page); }
@@ -170,7 +170,7 @@ code, pre { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
   .rule .head { min-height: 42px; }
   .switch { top: 8px; }
 }
-@media (max-width: 480px) { #onlyknown .word { display: none; } }
+@media (max-width: 480px), (min-width: 941px) and (max-width: 1100px) { #onlyknown .word { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* ---- check.html ---- */

@@ -94,6 +94,11 @@ class Constraints {
   free(step) { return !this.forbidNow.some(([, fact]) => fact(this.world, this.me, step)); }
   speed(step) { return this.slowest(this.limit, step, this.book.data.speed); }
   speedNow(step, limit) { return this.slowest(this.limitNow, step, limit); }
+  /** The same, given who will still be standing around when everybody who is moving has gone. */
+  speedLater(step) {
+    const late = this.me.outlook.now + PREDICT + 1;
+    return this.speedNow({ ...step, t0: late, t1: late }, this.speed(step));
+  }
   price(step) { return this.sum(this.cost, step); }
   priceNow(step) { return this.sum(this.costNow, step); }
   mayStop(cell, heading) { return !this.stops.some(([, fact]) => fact(this.world, cell, heading)); }
@@ -118,6 +123,6 @@ class Constraints {
     return total;
   }
 
-  /** Which map-only rules are in force. Decides whether a computed cost-to-go can be used again. */
-  mapRules() { return [...this.forbid, ...this.limit, ...this.cost].map(([rule]) => rule.id).join(); }
+  /** Which rules a cost-to-go depends on. Decides whether a computed one can be used again. */
+  mapRules() { return [...this.forbid, ...this.limit, ...this.cost, ...this.limitNow].map(([rule]) => rule.id).join(); }
 }

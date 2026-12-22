@@ -1,5 +1,4 @@
 """The playground must not drift from the rulebook, the scenes and the planner. If this fails: python web/make_data.py"""
-import itertools
 import json
 import re
 import sys
@@ -19,7 +18,8 @@ def test_rules_and_scenes_are_up_to_date():
 
 
 def test_expected_drives_are_up_to_date():
-    for case, old in zip(itertools.islice(make_data.cases(), 3), stored("expected.js")):
+    pairs = list(zip(make_data.cases(), stored("expected.js"), strict=True))
+    for case, old in pairs[:3] + pairs[-2:]:       # the quick ones
         assert json.loads(json.dumps(make_data.drive(*case))) == old, case[0]
 
 

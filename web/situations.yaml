@@ -2,7 +2,7 @@
 #   say    what to look at
 #   try    one change to offer, as a patch to the rulebook (`without`: rules to switch off), and what it does
 #   loop   stations the robot visits in turn, for ever
-#   people paths somebody walks each time the robot comes near a place, there and back
+#   people paths somebody walks each time the robot comes near a place, there and back (one place: they just stand there)
 # `loop` and `people` exist only in the playground, not in the Python simulation.
 
 - id: warehouse
@@ -37,6 +37,23 @@
     stations: {S: [2, 6], G: [17, 6]}
     robots:
       - {id: R1, at: S, heading: S}
+
+- id: standing
+  title: Someone in the lane
+  loop: [G, S]
+  say: "Nobody can say when they will leave. Waiting is not free either, so it passes, slowly."
+  try: {label: "No need to slow down", without: [slow_near_people], then: "It passes just as close, but at full speed."}
+  people:
+    - {path: [[10, 4]], near: [10, 4], within: 0, speed: 1}
+  scene:
+    name: "Someone in the lane"
+    size: [20, 11]
+    service: 1
+    roads:
+      - {id: Road, axis: x, at: 4, span: [0, 19], main: true, walkway: 1}
+    stations: {S: [2, 3], G: [17, 3]}
+    robots:
+      - {id: R1, at: S, heading: N}
 
 - id: aisle
   title: One-lane aisle

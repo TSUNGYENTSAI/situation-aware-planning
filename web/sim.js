@@ -115,7 +115,7 @@ class Simulation {
   plan(without = []) {
     const { robot: r, book, world, now } = this, running = this.running(), con = new Constraints(book, world, r, without);
     const [cell, h, t] = running ? [running.b, running.heading, running.t1] : [r.cell, r.heading, now];
-    const key = [r.goal, [...r.things].join(), con.mapRules()].join("|");
+    const key = [r.goal, [...r.things].join(), [...r.outlook.close.at(-1)].join(), con.mapRules()].join("|");
     if (!this.maps.has(key)) {
       if (this.maps.size > 60) this.maps.clear();
       this.maps.set(key, costToGo(con, r.goal));

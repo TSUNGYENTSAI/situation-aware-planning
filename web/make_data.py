@@ -5,6 +5,7 @@ Run it from the repository root after changing a rule, a scene or the planner:  
 from __future__ import annotations
 
 import json
+import random
 import re
 import sys
 from pathlib import Path
@@ -15,6 +16,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 sys.path.insert(0, str(ROOT))
 
+from saplan.people import Mover  # noqa: E402
 from saplan.rules import DEFAULT, Rulebook  # noqa: E402
 from saplan.search import TICK  # noqa: E402
 from saplan.sim import Simulation  # noqa: E402
@@ -55,11 +57,18 @@ def cases():
     crowd = dict(shared, robots=[dict(robot, goals=["S3", "P2", "S8", "D3", "S5"])])
     yield "Warehouse with nine people, two forklifts and litter", crowd, {}, 75, 1
     yield "The same with other people", crowd, {}, 75, 4
+    road = {"name": "Road", "size": [20, 11], "roads": [{"id": "A", "axis": "x", "at": 4, "span": [0, 19], "walkway": 1}],
+            "stations": {"S": [2, 3], "G": [17, 3]}, "robots": [dict(robot, at="S", goals=["G"])]}
+    yield "Somebody stands in the lane and never leaves", dict(road, standing=[["walker", [10, 4]]]), {}, 45, 0
+    yield "The same with a forklift", dict(road, standing=[["forklift", [10, 4]]]), {}, 45, 0
 
 
 def drive(title, scene, rules, seconds, seed) -> dict:
     """One line per tick: where the robot is, what it plans, how far it looks, how much it searched and why."""
     sim, ticks, others = Simulation(scene, Rulebook(overrides=rules), seed=seed or 0), [], []
+    for kind, at in scene.get("standing", []):
+        sim.movers.append(Mover("X", kind, tuple(at), random.Random(1)))
+        sim.movers[-1].dwell = 10 ** 6
     for _ in range(round(seconds / TICK)):
         sim.step()
         frame = sim.log[-1]

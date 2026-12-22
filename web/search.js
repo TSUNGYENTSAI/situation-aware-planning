@@ -46,14 +46,15 @@ function candidateMoves(w, a, h) {
 const duration = (metres, limit, turned) => metres ? turned + Math.ceil(metres / (RESERVE * limit) / TICK - 0.2) : 1;
 
 /**
- * Map-only part of every step (allowed? how fast? price?), computed once per goal and known map. Only next to a thing or
- * a station does that depend on this robot and this moment; everywhere else it is worked out once per set of rules.
+ * Map-only part of every step (allowed? how fast? price?), computed once per goal and known map. Only next to a thing,
+ * a station or somebody who stands still does that depend on this robot and this moment; everywhere else it is worked out
+ * once per set of rules.
  */
 function movesUnder(con) {
   const { world, me } = con, common = world.common[con.mapRules()] ||= [], own = [];
-  const special = new Set([...me.things, ...Object.values(world.stations)].flatMap(c => world.around(c, 1)));
+  const special = new Set([...me.things, ...me.outlook.close.at(-1), ...Object.values(world.stations)].flatMap(c => world.around(c, 1)));
   const work = (a, h) => candidateMoves(world, a, h).filter(s => con.fixed(s)).map(candidate => {
-    const limit = con.speed(candidate), s = { ...candidate, limit, t1: duration(candidate.metres, limit, candidate.turned) };
+    const limit = con.speedLater(candidate), s = { ...candidate, limit, t1: duration(candidate.metres, limit, candidate.turned) };
     return { s, price: con.price(s) };
   });
   return (a, h) => (special.has(a) ? own : common)[a * 4 + h] ||= work(a, h);
