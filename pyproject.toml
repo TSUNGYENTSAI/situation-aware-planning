@@ -1,7 +1,7 @@
 [project]
 name = "situation-aware-planning"
 version = "0.1.0"
-description = "A robot that drives by rules it can explain: semantic world model, rules as constraints, a horizon that follows the situation."
+description = "A warehouse robot that knows what places mean, drives by rules it can explain, and looks as far ahead as the situation demands."
 requires-python = ">=3.10"
 dependencies = ["numpy", "pyyaml", "casadi", "matplotlib", "pillow"]
 

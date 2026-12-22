@@ -1,3 +1,122 @@
-# situation-aware-planning
+# Situation-aware planning
 
-A robot that drives by rules it can explain. Work in progress.
+[繁體中文](README.zh-TW.md)
+
+**A warehouse robot that knows what places mean, drives by rules it can explain, and looks only as far ahead as the situation demands.**
+
+![One robot in a warehouse it shares with people. A label next to it says which rule shapes its plan at that moment.](docs/hero.gif)
+
+There is no "overtake", "give way" or "detour" in this code. The robot has a map that says what each piece of floor *means*, a [rulebook](saplan/rulebook.yaml) that says what may and may not happen there, and a search that finds the cheapest plan within those rules. Manoeuvres are what comes out.
+
+So behaviour is changed by editing a line, not a branch:
+
+![The same aisle three times. With the normal rulebook the robot borrows the other lane to pass a box. With travel direction as a hard rule it goes round through the next aisle. With left-hand traffic it does the mirror image.](docs/rulebook.png)
+
+## The idea
+
+```mermaid
+flowchart LR
+    M["Semantic map<br/>lanes, crossings, walkways,<br/>one-lane aisles, blind corners"] --> F
+    S["What it sees<br/>people, forklifts, things"] --> F["Facts<br/>somebody will be there,<br/>no passing place in here"]
+    R["Rulebook<br/>forbid · no stop · limit · cost"] --> C["Constraints"]
+    F --> C
+    C --> P["Search<br/>cell × heading × time"]
+    P --> K["Controller<br/>MPC inside the reserved floor"]
+    P -. "which rules mattered?" .-> W["Why"]
+```
+
+**Places have meaning.** A scene file lists roads, walkways and stations. The rest is worked out from the geometry: which way a lane runs, where junctions and crossings are, which aisles are one lane wide but used both ways, and where somebody could step out unseen.
+
+**Rules are constraints.** The engine knows four kinds, and nothing about manoeuvres:
+
+```yaml
+- {id: people_first,      forbid: true,  where: person_there,   why: "somebody will be there"}
+- {id: keep_aisle_clear,  no_stop: true, where: in_single_lane, why: "no passing place in here"}
+- {id: slow_near_people,  limit: 0.6,    where: person_close,   why: "slow near people"}
+- {id: travel_direction,  cost: 4, level: efficiency, where: against_lane, why: "keep to your lane"}
+```
+
+Costs live on levels that are compared in order, so no amount of saved time ever buys a drive across the walkway. If the walkway is the only way through, the robot does use it, slowly.
+
+**The situation decides how far to look.** Part of every plan is reserved, and it may only end where stopping is allowed. In an open lane that is anywhere, so three seconds are enough. A one-lane aisle has no such place, so the robot looks to the far end before it enters.
+
+![Three moments of one drive. Open lane: 3 seconds. Junction and crossing ahead: 7 seconds. One-lane aisle: 18 seconds.](docs/look_ahead.png)
+
+**It can say why.** A rule matters right now if the plan would be different without it. That is tested by planning again without the rule, twice a second. The label in the animation comes from this test.
+
+**The controller has no modes either.** It solves one optimal control problem. The situation only changes its numbers: the floor the robot owns at each moment, the speed limit there, and how long the problem is.
+
+![Passing a box: the plan on the grid, the smooth path the controller drives, and its position and speed inside their limits.](docs/control.png)
+
+## Does it work?
+
+In simulation, in this warehouse, with these simulated people: 9 on foot, 2 forklifts, and things dropped at random that the robot does not know about until it sees them.
+
+![Contacts, jobs done and seconds blocking the way, with all rules and with groups of rules taken out.](docs/rules.png)
+
+- With all rules, the robot never touched anybody while moving, in 16 runs of 5 minutes. Without the rules about people it did in 12 of the 16. Those rules cost about one job in ten.
+- The rules about where to stop make almost no difference to a robot on its own. They start to matter when robots meet:
+
+![Jobs done, share of robots stuck and average look-ahead for fixed horizons and for the situation-dependent one, for 1, 5 and 10 robots.](docs/horizon.png)
+
+- **One robot:** the horizon makes no real difference to the number of jobs. Looking further is just more work.
+- **Several robots:** looking 3 seconds ahead ends in gridlock. Looking 20 seconds ahead works. Letting the situation decide works as well, with about half the look-ahead or less.
+
+![Ten robots in one warehouse, all driving by the same rulebook.](docs/fleet.gif)
+
+## Try it
+
+```bash
+git clone https://github.com/TSUNGYENTSAI/situation-aware-planning
+cd situation-aware-planning
+pip install -e ".[dev]"
+
+python -m saplan scenes/shared_warehouse.yaml --seed 2 --start 92 --seconds 130 --follow   # writes out/run.gif
+python -m saplan scenes/fleet_warehouse.yaml --watch R9 --seconds 45
+pytest
+```
+
+Then change a line in [`rulebook.yaml`](saplan/rulebook.yaml) and run it again.
+
+| File | What is in it |
+|---|---|
+| [`rulebook.yaml`](saplan/rulebook.yaml) | the whole driving policy |
+| [`world.py`](saplan/world.py) | the semantic map, and what is derived from it |
+| [`facts.py`](saplan/facts.py) | the vocabulary the rules may use |
+| [`rules.py`](saplan/rules.py), [`search.py`](saplan/search.py) | rules to constraints, constraints to plans |
+| [`people.py`](saplan/people.py) | people and forklifts, and the guess where they will be |
+| [`mpc.py`](saplan/mpc.py) | from cells to smooth motion |
+| [`sim.py`](saplan/sim.py), [`viz.py`](saplan/viz.py) | everything around it |
+
+## What it is not
+
+- It is a 2D simulation with perfect sensing inside the field of view, on a 1 m grid. It has not driven a real robot.
+- People are predicted to keep walking as they do now. They also mind the robot: they stop or walk around it. Real people are less predictable and less polite.
+- Between robots, the plan on the grid cannot collide, because no two reserved pieces overlap. Towards people there is no such guarantee. That part is measured, not proven.
+- Sometimes a person leaves the robot no choice but to stop where it should not, on average for about 7 seconds in 5 minutes.
+- The order of who goes first is a plain list of tie-breakers in the rulebook. It is data, but it is still a list somebody wrote.
+
+## Where this goes next
+
+Rules like these look modest next to end-to-end models. I think they are useful *because* a model may do the driving one day: a rulebook that can be read is also a teacher, a guard and a judge. The simulator already takes any planner (`Simulation(..., planner=...)`) and books every rule it uses or breaks, so a learned driver can be measured by the same rules as this one.
+
+Things I would like to discuss:
+
+1. Which of these rules would a learned driver pick up by itself, and which would you never leave to it?
+2. If a robot can say *why*, who should be able to change the *what*: the engineer, or the shift leader?
+3. How far should a planner look when the people around it are the uncertain part?
+
+Open an issue if you have an opinion, a counterexample or a nastier warehouse.
+
+## Where it comes from
+
+The idea goes back to my master's thesis on situational awareness for mobile robots (2021). This is a new implementation from scratch; only the concept is the same.
+
+It stands on known work:
+[Rulebooks](https://arxiv.org/abs/1902.09355) (Censi et al., 2019) for rules with priorities,
+[Cooperative Pathfinding](https://cdn.aaai.org/ojs/18726/18726-52-22369-1-10-20210928.pdf) (Silver, 2005) for search in space and time with reservations,
+[semantic maps that configure constraint-based controllers](https://www.frontiersin.org/articles/10.3389/frobt.2023.917637) (Chen et al., 2023),
+[spatio-temporal semantic corridors](https://arxiv.org/abs/1906.09788) (Ding et al., 2019), and
+[SafetyNet](https://arxiv.org/abs/2109.13602) (Vitelli et al., 2021) for a rule-based check behind a learned planner.
+
+MIT licence.

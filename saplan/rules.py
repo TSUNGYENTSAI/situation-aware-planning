@@ -2,11 +2,13 @@
 from __future__ import annotations
 
 import copy
+from dataclasses import replace
 from pathlib import Path
 
 import yaml
 
 from . import facts
+from .people import PREDICT
 
 DEFAULT = Path(__file__).with_name("rulebook.yaml")
 
@@ -74,6 +76,13 @@ class Constraints:
         """The same, given who is around at that time."""
         return self._slowest(self._limit_now, self.shared, step, limit)
 
+    def speed_later(self, step) -> float:
+        """The same, given who will still be standing around when everybody who is moving has gone."""
+        if not self.me.outlook:
+            return self.speed(step)
+        late = self.me.outlook.now + PREDICT + 1
+        return self.speed_now(replace(step, t0=late, t1=late), self.speed(step))
+
     def _slowest(self, rules, about, step, limit):
         for rule, fact in rules:
             found = fact(about, self.me, step)
@@ -111,8 +120,8 @@ class Constraints:
         return not self._forbid_now or self.shared.may_rest(self.me, cell, t)
 
     def map_rules(self) -> tuple:
-        """Which map-only rules are in force (decides whether a computed cost-to-go can be reused)."""
-        return tuple(rule["id"] for rule, _ in self._forbid + self._limit + self._cost)
+        """Which rules a cost-to-go depends on (decides whether a computed cost-to-go can be reused)."""
+        return tuple(rule["id"] for rule, _ in self._forbid + self._limit + self._cost + self._limit_now)
 
     def used(self, step):
         """(rule id, amount) for everything this step breaks or pays for. The basis for judging any driver."""

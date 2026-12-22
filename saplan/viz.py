@@ -22,14 +22,17 @@ EGO, URGENT, OTHER, PERSON, TRUCK = "#257de0", "#f47230", "#55534e", "#ec4647", 
 plt.rcParams.update({"font.family": ["Helvetica Neue", "Arial", "DejaVu Sans"], "font.size": 9})
 
 
-def draw_world(ax, world):
+def draw_world(ax, world, window=None):
+    """`window` = (x0, y0, x1, y1) draws just that part of the floor."""
     w, h = world.size
+    x0, y0, x1, y1 = window or (-.6, -.6, w - .4, h - .4)
+    places = {c: p for c, p in world.places.items() if x0 - 1 < c[0] < x1 + 1 and y0 - 1 < c[1] < y1 + 1}
     ax.add_patch(Rectangle((-.5, -.5), w, h, fc=RACK, ec="none", zorder=0))
-    for x in range(w):                                                     # shelf bays
-        for y in range(h):
+    for x in range(max(0, int(x0)), min(w, int(x1) + 2)):                  # shelf bays
+        for y in range(max(0, int(y0)), min(h, int(y1) + 2)):
             if (x, y) not in world.places:
                 ax.add_patch(Rectangle((x - .44, y - .44), .88, .88, fc=BAY, ec="none", zorder=0))
-    for (x, y), p in world.places.items():
+    for (x, y), p in places.items():
         color = FLOOR
         for tag, c in (("main", MAIN), ("single_lane", NARROW), ("junction", JUNCTION), ("walkway", WALK)):
             if tag in p.tags:
@@ -37,7 +40,7 @@ def draw_world(ax, world):
         ax.add_patch(Rectangle((x - .5, y - .5), 1, 1, fc=color, ec=color, lw=.8, zorder=1))
         if "station" in p.tags:
             ax.add_patch(Rectangle((x - .38, y - .38), .76, .76, fc=PAPER, ec=SOFT, lw=.8, zorder=2))
-    for (x, y), p in world.places.items():
+    for (x, y), p in places.items():
         if "crossing" in p.tags:                                           # zebra, stripes along the road
             along_x = p.dirs <= {"E", "W"}
             for k in (-.375, -.125, .125, .375):
@@ -51,19 +54,19 @@ def draw_world(ax, world):
                 tip, wing = np.array([x + .2 * dx, y + .2 * dy]), .16
                 ax.plot([tip[0] - wing * (dx + dy), tip[0], tip[0] - wing * (dx - dy)],
                         [tip[1] - wing * (dy + dx), tip[1], tip[1] - wing * (dy - dx)], c=PAPER, lw=1.4, zorder=2)
-            side = (x - dy, y + dx)                                        # line towards the opposite lane
-            q = world.places.get(side)
-            if len(p.dirs) == 1 and q and len(q.dirs) == 1 and not q.tags & {"junction", "crossing"} and q.dirs != p.dirs and d in "EN":
-                ox, oy = -dy * .5, dx * .5
-                ax.plot([x + ox - .28 * dx, x + ox + .28 * dx], [y + oy - .28 * dy, y + oy + .28 * dy],
-                        c="#b5b2a8", lw=.9, zorder=2)
+            for turn in (1, -1) if len(p.dirs) == 1 and d in "EN" else ():         # line towards the opposite lane
+                q = world.places.get((x - dy * turn, y + dx * turn))
+                if q and len(q.dirs) == 1 and not q.tags & {"junction", "crossing"} and q.dirs != p.dirs:
+                    ox, oy = -dy * turn * .5, dx * turn * .5
+                    ax.plot([x + ox - .28 * dx, x + ox + .28 * dx], [y + oy - .28 * dy, y + oy + .28 * dy],
+                            c="#b5b2a8", lw=.9, zorder=2)
     for zone in world.zones:
-        x0, y0, x1, y1 = zone["rect"]
-        ax.add_patch(Rectangle((x0 - .5, y0 - .5), x1 - x0 + 1, y1 - y0 + 1, fc="none", ec=SOFT, lw=1,
+        zx, zy, zx1, zy1 = zone["rect"]
+        ax.add_patch(Rectangle((zx - .5, zy - .5), zx1 - zx + 1, zy1 - zy + 1, fc="none", ec=SOFT, lw=1,
                                ls=(0, (2, 2)), zorder=3))
-        ax.text(x0 - .35, y1 + .42, zone.get("label", zone["id"]), fontsize=ax.unit * .4, color=INK, va="top", zorder=3)
-    ax.set_xlim(-.6, w - .4)
-    ax.set_ylim(-.6, h - .4)
+        ax.text(zx - .35, zy1 + .42, zone.get("label", zone["id"]), clip_on=True, fontsize=ax.unit * .4, color=INK, va="top", zorder=3)
+    ax.set_xlim(x0, x1)
+    ax.set_ylim(y0, y1)
     ax.set_aspect("equal")
     ax.axis("off")
 
@@ -75,7 +78,8 @@ def _body(ax, x, y, a, color, label, big=False):
     c, s = np.cos(a), np.sin(a)
     nose = np.array([[.30, -.17], [.47, 0], [.30, .17]]) @ np.array([[c, s], [-s, c]])
     ax.add_patch(Polygon(nose + (x, y), closed=True, fc=color, ec=PAPER, lw=.7, zorder=8))
-    ax.text(x, y - .02, label, color=PAPER, fontsize=ax.unit * .36, weight="bold", ha="center", va="center", zorder=9)
+    ax.text(x, y - .02, label, color=PAPER, fontsize=ax.unit * .36, weight="bold", ha="center", va="center", zorder=9,
+            clip_on=True)
 
 
 def _trail(ax, steps, t, t0, t1, **style):
@@ -177,9 +181,8 @@ def _horizon(ax, sim, i, first=0, last=None):
     ax.set_xlim(ts[first], ts[(last or len(ts)) - 1] + TICK)
     ax.set_ylim(0, top)
     ax.set_title("How far ahead it looks [s]", loc="left", fontsize=9.5, color=INK, weight="bold", pad=6)
-    ax.text(1, 1.03, "dark: reserved   light: forecast", transform=ax.transAxes, ha="right", va="bottom", fontsize=7, color=SOFT)
     tidy(ax)
-    ax.set_xlabel("time [s]", fontsize=7.5, color=SOFT, labelpad=1)
+    ax.set_xlabel("time [s]      dark: reserved   light: forecast", fontsize=7.5, color=SOFT, labelpad=1)
 
 
 def tidy(ax, grid="y"):
@@ -201,6 +204,35 @@ def map_axes(fig, box, world):
     return ax
 
 
+def _legend(fig, x, y):
+    """One line of symbols in the title row; x, y in inches from the top left."""
+    w, h = fig.get_size_inches()
+    ax = fig.add_axes([x / w, 1 - (y + .1) / h, (w - x) / w, .2 / h])
+    ax.set_xlim(0, w - x)
+    ax.set_ylim(-.1, .1)
+    ax.set_aspect("equal")
+    ax.axis("off")
+    at = 0.1
+    for kind, text in (("view", "in sight"), ("person", "person"), ("truck", "forklift"), ("known", "known thing"),
+                       ("unknown", "not seen yet"), ("gone", "remembered, gone")):
+        if kind == "view":
+            ax.add_patch(Rectangle((at - .07, -.07), .14, .14, fc=EGO, alpha=.2, ec="none"))
+        elif kind == "person":
+            ax.add_patch(Circle((at, 0), .07, fc=PERSON, ec="none"))
+            ax.add_patch(Circle((at, 0), .03, fc=PAPER, ec="none"))
+        elif kind == "truck":
+            ax.add_patch(Rectangle((at - .08, -.055), .12, .11, fc=TRUCK, ec="none"))
+            for off in (-.03, .03):
+                ax.plot([at + .04, at + .1], [off, off], c=TRUCK, lw=1.1)
+        else:
+            ax.add_patch(Rectangle((at - .06, -.06), .12, .12, fc="#3b3a36" if kind == "known" else "none", lw=.9,
+                                   ec=EGO if kind == "gone" else "#3b3a36", ls=(0, (1.5, 1.5)) if kind == "gone" else "-"))
+            for sign in (1, -1) if kind != "gone" else ():
+                ax.plot([at - .035, at + .035], [-.035 * sign, .035 * sign], c=PAPER if kind == "known" else "#3b3a36", lw=.8)
+        ax.text(at + .13, 0, text, fontsize=7.4, color=SOFT, va="center")
+        at += .27 + .056 * len(text)
+
+
 def figure(sim, i, frac=0.0, poses=None, width=10.0, first=0, last=None, dpi=100):
     w, h = sim.world.size
     stacked = w / h > 1.55
@@ -216,6 +248,8 @@ def figure(sim, i, frac=0.0, poses=None, width=10.0, first=0, last=None, dpi=100
     draw_frame(ax, sim, frame, frame["t"] + frac, poses)
     fig.text(.16 / width, 1 - .1 / height, sim.world.name, weight="bold", fontsize=12, color=INK, va="top")
     fig.text((map_w + .13) / width, 1 - .13 / height, f"{(frame['t'] + frac) * TICK:.1f} s", fontsize=10, color=SOFT, va="top", ha="right")
+    if frame["movers"]:
+        _legend(fig, width - 6.2, .19)
     if stacked:
         mind, hor = (.16, .18, width * .6, 1.5), (width * .6 + .65, .42, width * .4 - .85, 1.26)
     else:
@@ -223,6 +257,73 @@ def figure(sim, i, frac=0.0, poses=None, width=10.0, first=0, last=None, dpi=100
         mind, hor = (left, 2.0, 3.35, height - 2.4), (left + .15, .42, 3.15, 1.0)
     axes = [fig.add_axes([x / width, y / height, dx / width, dy / height]) for x, y, dx, dy in (mind, hor)]
     _mind(axes[0], sim, frame, 2 if stacked else 1)
+    _horizon(axes[1], sim, i, first, last)
+    return fig
+
+
+FIRST = ("person_there", "crossing_in_use", "thing_there", "person_close", "held_by_robot", "promised_to_robot_with_priority",
+         "in_single_lane", "facing_traffic", "in_speed_zone", "at_blind_corner", "in_crossing", "in_junction")
+
+
+def captions(sim, hold=3):
+    """Per tick: the one rule most worth saying aloud, and whether to write it above or below the robot.
+    It stays at least `hold` ticks so that it can be read, and keeps clear of the people it talks about."""
+    out, text, side, since = [], "", 1, 0
+    where = {r["id"]: r for r in sim.book.rules.values()}
+    for i, f in enumerate(sim.log):
+        best = sorted((FIRST.index(where[w]["where"]), where[w]["why"]) for w in f["why"] if where[w]["where"] in FIRST)
+        new = best[0][1] if best else ""
+        if new != text and i - since >= hold:
+            text, since = new, i
+        x, y = f["robots"][sim.watch]["cell"]
+        hidden = {k: sum(abs(m["pos"][0] - x) < 3 and .4 < k * (m["pos"][1] - y) < 2.2 for m in f["movers"].values()) for k in (1, -1)}
+        side = -side if hidden[side] > hidden[-side] else side
+        out.append((text, side))
+    return out
+
+
+def camera(sim, poses, sub, span, size, smooth=36):
+    """A calm camera that follows the watched robot and stays inside the building."""
+    xy = np.array([p[sim.watch][:2] for p in poses])
+    pad = np.pad(xy, ((smooth, smooth), (0, 0)), mode="edge")
+    kernel = np.hanning(2 * smooth + 1)
+    xy = np.stack([np.convolve(pad[:, k], kernel / kernel.sum(), "valid") for k in (0, 1)], 1)
+    half = np.array(span) / 2
+    return np.clip(xy, half - .6, np.array(size) - .4 - half)
+
+
+def close_up(sim, i, frac, pose_now, centre, caption, width=8.4, span=(21.0, 11.4), first=0, last=None, dpi=100):
+    view_h, height = width * span[1] / span[0], width * span[1] / span[0] + 2.05
+    fig = plt.figure(figsize=(width, height), dpi=dpi, facecolor=PAPER)
+    ax = fig.add_axes([0, 1 - view_h / height, 1, view_h / height])
+    ax.unit = width / span[0] * 72
+    window = (centre[0] - span[0] / 2, centre[1] - span[1] / 2, centre[0] + span[0] / 2, centre[1] + span[1] / 2)
+    draw_world(ax, sim.world, window)
+    frame = sim.log[i]
+    draw_frame(ax, sim, frame, frame["t"] + frac, pose_now)
+    x, y, _ = pose_now[sim.watch]
+    text, up = caption
+    if text:
+        up *= 1.25
+        side = min(max(x, window[0] + 3.6), window[2] - 3.6)
+        ax.annotate(text, (x, y + .4 * np.sign(up)), (side, y + up), ha="center", va="center", fontsize=11, weight="bold", color=PAPER,
+                    bbox={"boxstyle": "round,pad=.45", "fc": INK, "ec": "none"}, arrowprops={"arrowstyle": "-", "color": INK, "lw": 2}, zorder=20)
+    # overview
+    w, h = sim.world.size
+    mini = fig.add_axes([1 - 2.12 / width, 1 - (.1 + 2.0 * h / w) / height, 2.0 / width, 2.0 * h / w / height])
+    mini.set(xlim=(-.5, w - .5), ylim=(-.5, h - .5), xticks=[], yticks=[], facecolor="#8d8a80")
+    for place, p in sim.world.places.items():
+        mini.add_patch(Rectangle((place[0] - .5, place[1] - .5), 1.02, 1.02, fc=PAPER, ec="none"))
+    for spine in mini.spines.values():
+        spine.set(color=PAPER, lw=2.5)
+    mini.add_patch(Rectangle(window[:2], *span, fc=EGO, alpha=.14, ec=EGO, lw=1))
+    goal = frame["robots"][sim.watch]["goal"]
+    if goal:
+        mini.plot(*goal, "s", ms=5, mfc="none", mec=EGO, mew=1.6)
+    mini.plot(x, y, "o", ms=5.5, mfc=EGO, mec=PAPER, mew=.8)
+    axes = [fig.add_axes([a / width, b / height, c / width, d / height]) for a, b, c, d in (
+        (.16, .12, width * .6, 1.55), (width * .6 + .62, .42, width * .4 - .8, 1.25))]
+    _mind(axes[0], sim, frame, 2)
     _horizon(axes[1], sim, i, first, last)
     return fig
 
@@ -235,23 +336,49 @@ def render(fig) -> Image.Image:
 
 
 def _job(args):
-    sim, poses, frames, sub, first, last, width = args
-    return [render(figure(sim, i, k / sub, poses and poses[i * sub + k], width, first, last)) for i, k in frames]
+    sim, poses, frames, sub, first, last, width, follow, dpi = args
+    if follow:
+        span = (21.0, 11.4)
+        centres, says = camera(sim, poses, sub, span, sim.world.size), captions(sim)
+        return [render(close_up(sim, i, k / sub, poses[i * sub + k], centres[i * sub + k], says[i], width, span, first, last, dpi))
+                for i, k in frames]
+    return [render(figure(sim, i, k / sub, poses and poses[i * sub + k], width, first, last, dpi)) for i, k in frames]
 
 
-def save_gif(sim, path, poses=None, sub=6, every=2, speed=2.0, start=0.0, stop=None, width=10.0, workers=8):
-    """`poses`: `sub` entries per tick from mpc.drive (None draws the raw grid motion); `speed`: times real time."""
+def _palette(image, colors=128):
+    """Take the colours from a picture, but make sure that small, important things keep theirs."""
+    keep = [EGO, URGENT, OTHER, PERSON, TRUCK, "#3b3a36", INK, PAPER, FLOOR, MAIN, NARROW, JUNCTION, WALK, RACK, BAY, "#dcebfb"]
+    strip = Image.new("RGB", (image.width, image.height + 60), PAPER)
+    strip.paste(image, (0, 0))
+    for n, color in enumerate(keep):
+        strip.paste(Image.new("RGB", (image.width // len(keep), 60), color), (n * (image.width // len(keep)), image.height))
+    return strip.quantize(colors, dither=Image.Dither.NONE)
+
+
+def film(sim, poses=None, sub=6, every=2, start=0.0, stop=None, width=None, workers=6, follow=False, dpi=100):
+    """Pictures of a run. `poses`: `sub` entries per tick from mpc.drive (None draws the raw grid motion).
+    `follow`: a close-up that follows the watched robot instead of the whole floor."""
     from concurrent.futures import ProcessPoolExecutor
     first, last = round(start / TICK), min(len(sim.log), round((stop or 1e9) / TICK))
     frames = [(i, k) for i in range(first, last) for k in range(0, sub, every)]
     sim._maps = {}
-    jobs = [(sim, poses, frames[n::workers], sub, first, last, width) for n in range(workers)]
+    width = width or (8.4 if follow else 10.0)
+    jobs = [(sim, poses, frames[n::workers], sub, first, last, width, follow, dpi) for n in range(workers)]
     images = [None] * len(frames)
     with ProcessPoolExecutor(workers) as pool:
         for n, part in enumerate(pool.map(_job, jobs)):
             images[n::workers] = part
-    palette = images[len(images) // 2].quantize(80, dither=Image.Dither.NONE)
-    images = [im.quantize(palette=palette, dither=Image.Dither.NONE) for im in images]
-    ms = max(20, round(TICK * 1000 / sub * every / speed / 10) * 10)
-    images[0].save(path, save_all=True, append_images=images[1:], duration=[ms] * (len(images) - 1) + [1500], loop=0, optimize=False)
+    return images
+
+
+def save(images, path, seconds_each):
+    """GIF or WebP, by file name. The last picture stays a little longer."""
+    ms = max(20, round(seconds_each * 100) * 10)
+    args = {"save_all": True, "loop": 0, "duration": [ms] * (len(images) - 1) + [1500]}
+    if str(path).endswith(".webp"):
+        images[0].save(path, append_images=images[1:], quality=82, method=4, **args)
+    else:
+        palette = _palette(images[len(images) // 2])
+        images = [im.quantize(palette=palette, dither=Image.Dither.NONE) for im in images]
+        images[0].save(path, append_images=images[1:], optimize=False, **args)
     return path
