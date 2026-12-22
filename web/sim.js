@@ -87,7 +87,7 @@ class Simulation {
   look() {
     const { world, robot: r, now } = this, { sight, patience, memory } = this.book.data, view = world.view(r.cell, sight), frac = this.clock - now;
     const people = this.movers.map(m => ({ pos: m.during(frac), vel: m.vel, body: m.body, cell: m.cell, still: m.still }));
-    r.outlook = new Outlook(world, people.filter(m => view.has(m.cell) || view.has(world.at(m.pos))), now, TICK);
+    r.outlook = new Outlook(world, people.filter(m => view.has(m.cell) || bodyCells(world, m.pos, m.body).some(c => view.has(c))), now, TICK);
     const there = new Set([...world.boxes, ...people.filter(m => m.still >= patience / TICK).map(m => world.at(m.pos))]);
     for (const c of view) if (there.has(c)) this.lastSeen.set(c, now);
     r.things = new Set([...world.places.keys()].filter(c => view.has(c) ? there.has(c)

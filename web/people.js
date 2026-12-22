@@ -5,7 +5,11 @@
 const PREDICT = 8;      // ticks a moving person is extrapolated; after that we admit we do not know
 const MARGIN = 0.04;    // [m] added to a body; a forklift in the middle of its lane must not spill into the next one
 const CLOSE = 1.6;      // [m] what counts as close to somebody
-const KINDS = { walker: { speed: 1.1, body: 0.25, gap: 0.9 }, forklift: { speed: 1.0, body: 0.45, gap: 2.4 } };
+// gap / side: how much room it keeps ahead / beside itself, from centre to centre
+const KINDS = { walker: { speed: 1.1, body: 0.25, gap: 0.9, side: 0.75 }, forklift: { speed: 1.0, body: 0.45, gap: 2.4, side: 0.9 } };
+
+/** The floor cells a body is in. Whoever sees one of them sees somebody. */
+const bodyCells = (world, [x, y], b) => [[x, y], [x + b, y], [x - b, y], [x, y + b], [x, y - b]].map(p => world.at(p));
 
 /** Repeatable dice. */
 class Dice {
@@ -24,7 +28,7 @@ class Dice {
 
 class Mover {
   constructor(world, name, kind, cell, dice) {
-    Object.assign(this, { name, kind, cell, dice, body: KINDS[kind].body, gap: KINDS[kind].gap });
+    Object.assign(this, { name, kind, cell, dice, body: KINDS[kind].body, gap: KINDS[kind].gap, side: KINDS[kind].side });
     this.pos = this.was = world.xy(cell);      // where it is at the end and at the start of the current tick
     this.vel = [0, 0];
     this.facing = [1, 0];
@@ -95,7 +99,7 @@ class Mover {
     const [gx, gy] = world.xy(this.path[0]), tx = gx - this.pos[0], ty = gy - this.pos[1], n = Math.hypot(tx, ty) || 1;
     return others.some(([ox, oy]) => {
       const dx = ox - this.pos[0], dy = oy - this.pos[1], along = (dx * tx + dy * ty) / n;
-      return along > 0 && along < this.gap && Math.abs(dx * ty - dy * tx) / n < 0.75;
+      return along > 0 && along < this.gap && Math.abs(dx * ty - dy * tx) / n < this.side;
     });
   }
 

@@ -115,11 +115,16 @@ class World {
     return out;
   }
 
-  /** Is the straight line from a to b free of racks? */
+  /** Is the straight line from a to b free of racks? A line that only touches a corner is free. */
   sees(a, b) {
-    const [ax, ay] = this.xy(a), [bx, by] = this.xy(b), n = 4 * Math.max(Math.abs(ax - bx), Math.abs(ay - by), 1);
-    for (let i = 0; i <= n; i++) if (!this.places.has(this.at([ax + (bx - ax) * i / n, ay + (by - ay) * i / n]))) return false;
-    return true;
+    const [ax, ay] = this.xy(a), [bx, by] = this.xy(b), dx = bx - ax, dy = by - ay, n = 4 * Math.max(Math.abs(dx), Math.abs(dy), 1);
+    return [1e-6, -1e-6].some(side => {
+      for (let i = 0; i <= n; i++) {
+        const x = Math.floor(ax + dx * i / n + 0.5 - side * dy), y = Math.floor(ay + dy * i / n + 0.5 + side * dx);
+        if (!this.places.has(this.id(x, y))) return false;
+      }
+      return true;
+    });
   }
 
   /** All floor cells visible from a cell. */
