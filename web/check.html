@@ -16,6 +16,10 @@
     <tbody id="rows"></tbody>
   </table>
   <p id="verdict" aria-live="polite">Running.</p>
+  <h2>Does it ever touch anybody?</h2>
+  <p>Not proven, only counted: 300 random runs of four minutes in the shared warehouse, with the complete rulebook. Everybody's
+    true position is used, not what the robot believed. It takes about a minute.</p>
+  <p><button id="count" type="button">Count</button> <span id="counted" aria-live="polite"></span></p>
   <p><a href="index.html">Back to the playground</a></p>
 </main>
 <script src="data.js"></script>
@@ -54,4 +58,24 @@
       next(i + 1);
     }, 30);
   })(0);
+
+  document.getElementById("count").onclick = function () {
+    const out = document.getElementById("counted"), runs = 300, touched = [];
+    let closest = Infinity, errands = 0;
+    this.disabled = true;
+    (function next(seed) {
+      const until = Date.now() + 40;
+      for (; seed <= runs && Date.now() < until; seed++) {
+        const r = audit(seed, 240);
+        closest = Math.min(closest, r.closest);
+        errands += r.errands;
+        if (r.contacts) touched.push(seed);
+      }
+      const done = seed - 1;
+      out.textContent = `${done} runs, ${(done / 15).toFixed(1)} hours, ${errands} errands: contact in ${touched.length} runs, closest ${Math.round(closest * 100)} cm.`
+        + (touched.length ? ` Seeds: ${touched.join(", ")}.` : "");
+      if (done < runs) setTimeout(next, 0, seed);
+      else out.className = touched.length ? "bad" : "good";
+    })(1);
+  };
 </script>

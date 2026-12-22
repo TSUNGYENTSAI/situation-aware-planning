@@ -181,3 +181,5 @@ code, pre { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
 .proof th { color: var(--soft); font-weight: 500; }
 .good { color: var(--good); font-weight: 600; }
 .bad { color: var(--person); font-weight: 600; }
+.proof button { background: var(--ink); color: var(--paper); font-weight: 600; border-radius: 8px; padding: 9px 16px; margin-right: 10px; }
+.proof button:disabled { opacity: .45; cursor: default; }

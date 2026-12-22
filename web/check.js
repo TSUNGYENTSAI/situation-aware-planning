@@ -30,3 +30,22 @@ function checkCase({ scene, rules, ticks, others }) {
   }
   return { compared: ticks.length, cells: cells.size, done: sim.robot.done, ms: cost / ticks.length };
 }
+
+/** Drives the shared warehouse with random people. How often does the moving robot touch somebody, and how close does it get? */
+function audit(seed, seconds) {
+  const { scene } = DATA.situations[0], sim = new Simulation(scene, new Rulebook(DATA.rulebook), { seed }), ROBOT = 0.33, PARTS = 10;
+  let contacts = 0, closest = Infinity, touching = false;
+  for (let i = 0; i < seconds / TICK; i++) {
+    sim.think();
+    for (let k = 0; k < PARTS; k++) {
+      const [x, y] = pose(sim.world, sim.robot, i + k / PARTS), [x2, y2] = pose(sim.world, sim.robot, i + (k + 1) / PARTS);
+      if (Math.hypot(x2 - x, y2 - y) < 1e-6) continue;          // standing still is the safe state
+      const gap = Math.min(...sim.movers.map(m => { const [mx, my] = m.during(k / PARTS); return Math.hypot(mx - x, my - y) - ROBOT - m.body; }));
+      closest = Math.min(closest, gap);
+      if (gap < 0 && !touching) contacts++;
+      touching = gap < 0;
+    }
+    sim.advance();
+  }
+  return { contacts, closest, errands: sim.robot.done };
+}

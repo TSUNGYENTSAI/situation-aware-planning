@@ -12,7 +12,7 @@ Open `index.html`. There is nothing to install or build, and it asks the network
 
 `world.js`, `rules.js`, `search.js`, `people.js` and `sim.js` are a port of the files of the same name in `saplan/`, for one
 robot. `check.html` drives ten fixed cases and compares every tick with what Python did, down to the number of places
-searched. `view.js` draws, `app.js` is the page.
+searched; its button counts how often the robot touches anybody in 300 random runs. `view.js` draws, `app.js` is the page.
 
 Rules and scenes are not copied by hand. After changing a rule, a scene, `situations.yaml` or the planner, run
 
