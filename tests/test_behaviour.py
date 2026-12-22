@@ -40,6 +40,28 @@ def test_one_line_in_the_rulebook_changes_the_manoeuvre():
     assert (8, 3) not in far and any(y >= 6 for _, y in far)                    # goes round through the other aisle
 
 
+def aisle_with_walkway(boxes, detour):
+    roads = [{"id": "A", "axis": "x", "at": 2, "span": [0, 17], "walkway": 1}]
+    if detour:
+        roads += [{"id": "B", "axis": "x", "at": 8, "span": [0, 17]}, {"id": "W", "axis": "y", "at": 0, "span": [2, 9]},
+                  {"id": "E", "axis": "y", "at": 16, "span": [2, 9]}]
+    sim = Simulation({"name": "t", "size": [18, 11], "roads": roads, "stations": {"S": [3, 1], "G": [14, 1]},
+                      "boxes": [{"at": b} for b in boxes], "robots": [{"id": "R1", "at": "S", "heading": "N", "goals": ["G"]}]}, explain=False)
+    sim.run(60)
+    assert sim.robots[0].done == 1
+    return any(sim.world.has(c, "walkway") for c in path(sim)), sim
+
+
+def test_the_walkway_is_used_only_when_nothing_else_is_left():
+    both = [[8, 2], [8, 3]]
+    assert not aisle_with_walkway(both[:1], detour=False)[0]                    # one lane blocked: uses the other
+    assert not aisle_with_walkway(both, detour=True)[0]                         # both blocked, but there is a way round
+    used, sim = aisle_with_walkway(both, detour=False)
+    assert used
+    on_it = [s for f in sim.log for s in f["robots"]["R1"]["steps"] if sim.world.has(s.b, "walkway")]
+    assert all(s.limit <= 0.6 for s in on_it if s.a != s.b)
+
+
 def test_left_hand_traffic_needs_no_other_code():
     from saplan.world import load_scene
     scene = load_scene("scenes/detour.yaml")
