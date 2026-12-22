@@ -59,8 +59,8 @@ would settle it. They did: 4.8 → 4.8. All verdicts above were the same after 3
 
 The examples are picked: about 25 changes were tried first, on other days than the ones reported, and these five have
 something to show. One number in them is a finding about today's rulebook: it, too, comes upon somebody too late almost
-five times an hour. `blind_corner` slows the robot down on its way into a blind spot, not on its way out. That would be
-the next line to propose.
+five times an hour. In 10 of the 13 cases on the first 60 days, `blind_corner` did not apply to the step it was on; in 7 of
+these it was driving onto a crossing at full speed. That is where the next line should go.
 
 ## How it decides
 
