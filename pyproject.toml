@@ -7,6 +7,7 @@ dependencies = ["numpy", "pyyaml", "casadi", "matplotlib", "pillow"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
+learn = ["torch"]
 
 [build-system]
 requires = ["setuptools>=61"]

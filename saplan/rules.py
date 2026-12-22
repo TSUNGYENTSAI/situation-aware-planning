@@ -129,3 +129,12 @@ class Constraints:
             yield from ((rule["id"], 1) for rule, fact in rules if fact(about, self.me, step))
         for rules, about in ((self._cost, self.world), (self._cost_now, self.shared)):
             yield from ((rule["id"], rule["cost"] * n) for rule, fact in rules if (n := fact(about, self.me, step)))
+
+    def broken(self, step):
+        """(kind, rule id) for every forbid this step breaks and every limit it is too fast for. Judges any driver."""
+        for rules, about in ((self._forbid, self.world), (self._forbid_now, self.shared)):
+            yield from (("forbid", rule["id"]) for rule, fact in rules if fact(about, self.me, step))
+        if step.a != step.b:
+            for rules, about in ((self._limit, self.world), (self._limit_now, self.shared)):
+                yield from (("limit", rule["id"]) for rule, fact in rules
+                            if step.limit > self._slowest([(rule, fact)], about, step, step.limit))
