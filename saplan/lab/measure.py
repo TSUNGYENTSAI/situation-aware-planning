@@ -61,7 +61,7 @@ class Recorder:
         standing = bool(r["waited"]) and not halfway
         going = next((s for s in r["steps"] if s.t0 <= t < s.t1 and s.a != s.b), None)
         held = sum(1 for m in sim.movers if m.blocked and m.path and m._in_the_way([here]))
-        return {"t": t, "gap": math.inf, "bump": False, "speed": 0.0, "late": 0, "seen": {m.name for m in self.robot.seen},
+        return {"t": t, "gap": math.inf, "bump": False, "speed": 0.0, "late": 0, "startled": [], "seen": {m.name for m in self.robot.seen},
                 "waited": r["waited"] * TICK, "waiting": bool(r["waited"]),
                 "in_the_way": standing and any(world.has(r["cell"], tag) for tag in ("junction", "crossing", "walkway")),
                 "on_main": standing and world.has(r["cell"], "main"), "held": held, "done": r["done"], **self._progress(r, _floor(here)),
@@ -83,7 +83,9 @@ class Recorder:
         # somebody comes into view: would a real robot still have stopped before reaching them?
         stop = row["speed"] * REACT + row["speed"] ** 2 / 2 / BRAKE
         for m in self.robot.seen if stop else ():
-            row["late"] += m.name not in row["seen"] and math.dist(path[-1], m.pos) - ROBOT - m.body < stop
+            if m.name not in row["seen"] and math.dist(path[-1], m.pos) - ROBOT - m.body < stop:
+                row["late"] += 1
+                row["startled"].append(m.name)
 
     # ---- how far the errands got ---------------------------------------------------------------------------------
     def _progress(self, r, cell):

@@ -113,13 +113,18 @@ def day(scene, seed, ticks, driver, driving, ask=True):
 
 # ---- choosing what to show -------------------------------------------------------------------------------------------
 
+def weigh(moment, weights=()):
+    """[(measure, harm)], the most notable first. `weights`: measures that count double."""
+    return sorted(((k, moment.harm(k) * (1 + (k in weights))) for k in moment.change if k in NOTABLE), key=lambda kv: -abs(kv[1]))
+
+
 def telling(moments, weights=()):
     """[(kind, moment)]: the best case for the change, the best case against it, and what usually happens.
 
     `weights`: measures that count double, because they were asked for or because they decided the verdict.
     """
     def harm(m):
-        return m.harm() + sum(m.harm(k) for k in weights)
+        return sum(v for _, v in weigh(m, weights))
     pool = []
     for m in sorted((m for m in moments if m.change), key=lambda m: -abs(harm(m))):
         if not any(m.seed == n.seed and abs(m.t - n.t) < 2 * SAME for n in pool):      # both runs came by here
@@ -148,14 +153,18 @@ def replay(scene, driver, m: Moment, ticks=round(20 / TICK)):
         twin = driver[side].take_over(sim)
         twin.explain = True                                 # which rules shape the plan, at every tick
         rows = Recorder(twin).run(ticks).rows
-        out[side] = {**film(twin), "told": outcome(rows),
+        pictures = film(twin)
+        for i, row in enumerate(rows):
+            for who in row["startled"]:                     # comes into view at the end of tick i
+                pictures["people"][who]["late"].append(2 * i + 2)
+        out[side] = {**pictures, "told": outcome(rows),
                      "starts": next((i * TICK for i, row in enumerate(rows) if not row["waiting"]), None)}
     return out
 
 
 def film(sim):
     """A run as plain numbers, two pictures per tick."""
-    out = {"robot": [], "people": {m.name: {"kind": m.kind, "at": []} for m in sim.movers}, "plan": [], "boxes": [], "why": [], "goal": []}
+    out = {"robot": [], "people": {m.name: {"kind": m.kind, "at": [], "late": []} for m in sim.movers}, "plan": [], "boxes": [], "why": [], "goal": []}
     for f, g in zip(sim.log, sim.log[1:] + sim.log[-1:]):
         r = f["robots"][sim.watch]
         for k in (0, .5):

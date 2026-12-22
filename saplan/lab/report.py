@@ -13,7 +13,7 @@ from .. import facts, viz
 from ..search import TICK
 from ..world import World
 from . import floor
-from .days import FUTURE, NOTABLE, SIDES
+from .days import FUTURE, SIDES, weigh
 from .measure import MEASURES
 from .verdict import price
 
@@ -209,24 +209,37 @@ def _moments(study, world):
     text = (f'<h2>Where they choose differently</h2><p>On {min(study["sample"].n, study["wanted"]["days"]["examined"])} of the days both rulebooks were asked in every situation what they would do. They disagreed in {study["differed"]:,} of '
             f'{study["asked"]:,} decisions ({_percent(share)}), at {len(study["moments"])} separate moments. For {len(followed)} of these, '
             f'the ones after which something went wrong or the plans led furthest apart, the world was copied and both were allowed to drive on for half a minute:</p><div class="split">{bar}</div><ul class="legend">{legend}</ul>')
+    text += "".join(_one_by_one(study, f) for f in study["findings"] if f.status == "broken")
     cards = [_card(n, name, m, film, box, study, world) for n, ((name, m, film), (box, _)) in enumerate(zip(study["cards"], _boxes(study, world)))]
-    text += (f'<p style="margin-top:22px">{_number(len(cards))} of them, found automatically. Both sides start from the same second of the same day; '
-             f'the picture opens where they have come clearly apart, and Play starts at the second they share. '
+    text += (f'<p style="margin-top:22px">{_number(len(cards))} of them, found automatically. Both sides start from the same second of the same day. '
+             f'The picture opens where they have come clearly apart; Play starts at the second they share. '
              f'The highlighted rules shape the plan at the moment shown: without them it would be a different one.</p>')
-    return text + _keys(world) + "".join(cards) + f'<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="floor">{floor.svg(world)}</g></defs></svg>'
+    return text + _keys(any(p["late"] for _, _, film in study["cards"] for side in SIDES for p in film[side]["people"].values())) + "".join(cards) + f'<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="floor">{floor.svg(world)}</g></defs></svg>'
+
+
+BEHIND = {"late": "late", "held_up": "held", "in_the_way": "in_the_way", "brisk_close": "brisk_close", "contacts": "contact", "bumps": "bump"}
+
+
+def _one_by_one(study, f):
+    """Does the broken requirement already show in single decisions, each compared with its own twin?"""
+    changes = [m.change[BEHIND[f.measure]] for m in study["moments"] if m.change] if f.measure in BEHIND else []
+    worse, better = sum(v > 0 for v in changes), sum(v < 0 for v in changes)
+    times = lambda n: "never" if not n else "once" if n == 1 else f"{n} times"
+    return f"<p>“{MEASURES[f.measure][0].capitalize()}”: that one choice made it worse {times(worse)} and better {times(better)}.</p>" if worse + better else ""
 
 
 def _number(n):
     return ("No", "One", "Two", "Three")[n]
 
 
-def _keys(world):
+def _keys(late):
     robot = '<svg viewBox="0 0 26 14"><path d="M8 7H25" stroke="var(--{0})" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 4.5 .1 4"/><circle cx="7" cy="7" r="6" fill="var(--{0})"/></svg>'
     dot = '<svg viewBox="0 0 26 14"><circle cx="13" cy="7" r="5.5" fill="var(--{})"/></svg>'
     square = '<svg viewBox="0 0 26 14"><rect x="7" y="1.5" width="11" height="11" rx="1.5" fill="var(--{})"/></svg>'
     ghost = '<svg viewBox="0 0 26 14"><circle cx="13" cy="7" r="5.3" fill="none" stroke="var(--soft)" stroke-width="1.6" stroke-dasharray="2.6 2"/></svg>'
+    ring = '<svg viewBox="0 0 26 14"><circle cx="13" cy="7" r="5.8" fill="none" stroke="var(--bad)" stroke-width="1.8"/><circle cx="13" cy="7" r="2.8" fill="var(--person)"/></svg>'
     items = ((robot.format("old"), "robot today: line reserved, dots expected"), (robot.format("new"), "robot with the change"), (ghost, "where the other one is"), (dot.format("person"), "person"),
-             (square.format("truck"), "forklift"), (square.format("thing"), "thing on the floor (outline: not seen yet)"), (square.format("walk"), "walkway"), (square.format("narrow"), "one-lane aisle"))
+             *([(ring, "seen too late to stop")] if late else []), (square.format("truck"), "forklift"), (square.format("thing"), "thing on the floor (outline: not seen yet)"), (square.format("walk"), "walkway"), (square.format("narrow"), "one-lane aisle"))
     return '<ul class="legend keys small">' + "".join(f"<li>{s}{t}</li>" for s, t in items) + "</ul>"
 
 
@@ -261,13 +274,13 @@ def _card(n, name, m, film, box, study, world):
                      f'aria-label="{title}: {escape(told(film, side), True)}"><use href="#floor"/><g class="live"></g></svg><ul class="rules" data-title="{title}">{rules}</ul></div>')
     last = len(film["today"]["robot"]) - 1
     minutes = f"{int(m.t * TICK // 60)}:{m.t * TICK % 60:04.1f}"
-    return (f'<section class="card moment"><span class="soft small where">day {m.seed + 1}, {minutes}</span><h3>{CARD[name]}</h3><p>{escape(effect(m))}</p>'
+    return (f'<section class="card moment"><span class="soft small where">day {m.seed + 1}, {minutes}</span><h3>{CARD[name]}</h3><p>{escape(effect(m, study["weights"]))}</p>'
             f'<div class="pair">{"".join(sides)}</div><div class="play"><button type="button">Play</button>'
             f'<input type="range" min="0" max="{last}" step="any" value="0" aria-label="Seconds after the decision"><output>0.0 s later</output></div>'
             f'</section>')
 
 
-def effect(m) -> str:
+def effect(m, weights=()) -> str:
     """What the one different choice led to within half a minute, the most notable things first."""
     def words(k, v):
         more, n = ("more" if v > 0 else "less"), abs(v)
@@ -281,7 +294,7 @@ def effect(m) -> str:
                 "bump": "it ran into a thing" if v > 0 else "it did not run into a thing, as it does today",
                 "late": "it came upon somebody too late to stop" if v > 0 else "it avoided coming upon somebody too late to stop",
                 "wrong_side": f"it drove {n:.1f} s {more} on the wrong side", "walkway": f"it drove {n:.1f} s {more} on the walkway"}[k]
-    top = sorted((k for k, v in m.change.items() if k in NOTABLE and abs(v / NOTABLE[k]) >= .1), key=lambda k: -abs(m.change[k] / NOTABLE[k]))[:3]
+    top = [k for k, v in weigh(m, weights) if abs(v) >= .1][:3]
     if not top:
         return "They choose differently, but half a minute later there is no difference worth mentioning."
     return f"After {FUTURE * TICK:.0f} s with the change, compared with today: {_list([words(k, m.change[k]) for k in top])}."
@@ -302,6 +315,7 @@ def told(film, side) -> str:
     other = [p[:2] for p in film[SIDES[side == SIDES[0]]]["robot"]]
     if side == SIDES[1] and max(min(math.dist(p, q) for q in other) for p in path) > 1.6 and starts is not None:
         out += ", and takes a different way"
+    out += ", and comes upon somebody too late to stop" if sum_up["late"] else ""
     using = [f"{text} for {sum_up[k]:.1f} s" for k, text in (("wrong_side", "the oncoming lane"), ("walkway", "the walkway")) if sum_up[k] >= 1]
     out += f". Uses {_list(using)}" if using else ""
     metres = sum_up["metres"]

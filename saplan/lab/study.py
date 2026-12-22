@@ -97,6 +97,7 @@ def study(proposal: change.Change, wanted: dict, number=None, workers=WORKERS) -
         chosen = days.telling(moments, weights)
         films = list(pool.map(_replay, [m for _, m in chosen]))
     return {**out, "verdict": said, "reason": reason, "sample": sample, "findings": findings, "aim": aim, "moments": moments,
+            "weights": weights,
             "cards": [(kind, m, film) for (kind, m), film in zip(chosen, films)],
             "asked": sum(d["asked"] for d in driven), "differed": sum(d["differed"] for d in driven),
             "alive": {side: sum(alive[i::2], start=Counter()) for i, side in enumerate(days.SIDES)}, "seconds": time.perf_counter() - begin}

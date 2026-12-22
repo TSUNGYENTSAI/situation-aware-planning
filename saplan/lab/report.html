@@ -73,7 +73,7 @@ tr.asked td { background: var(--tint) }
 .person { fill: var(--person); stroke: var(--floor); stroke-width: .06 } .eye { fill: var(--floor) } .truck { fill: var(--truck); stroke: var(--floor); stroke-width: .06 }
 .solid { fill: none; stroke: var(--who); stroke-width: .16; stroke-linecap: round; stroke-linejoin: round }
 .dots { fill: none; stroke: var(--who); stroke-width: .13; stroke-linecap: round; stroke-dasharray: .01 .3 }
-.ghost { fill: none; stroke: var(--soft); stroke-width: .08; stroke-dasharray: .17 .12 }
+.alarm { fill: none; stroke: var(--bad); stroke-width: .13 } .ghost { fill: none; stroke: var(--soft); stroke-width: .08; stroke-dasharray: .17 .12 }
 .robot circle { fill: var(--who); stroke: var(--floor); stroke-width: .05 } .robot .halo { opacity: .22; stroke: none } .robot path { fill: var(--floor) }
 
 .split { display: flex; gap: 2px; height: 22px; margin: 8px 0 6px; border-radius: 4px; overflow: hidden } .split i { min-width: 2px }
@@ -142,6 +142,7 @@ function draw(side, film, other, t) {
   out.push(`<path d="${path([firm[firm.length - 1], ...way.slice(solid)])}" class="dots"/><path d="${path(firm)}" class="solid"/>`)
   for (const p of film.people) {
     const [x, y] = mix(p.at, t)
+    if (p.late.some(when => t >= when && t < when + 6)) out.push(`<circle cx="${x}" cy="${Y(y)}" r=".62" class="alarm"/>`)
     out.push(p.kind == 'walker' ? `<circle cx="${x}" cy="${Y(y)}" r=".27" class="person"/><circle cx="${x}" cy="${Y(y)}" r=".1" class="eye"/>`
       : `<rect x="${x - .42}" y="${Y(y) - .42}" width=".84" height=".84" rx=".12" class="truck"/>`)
   }
@@ -154,10 +155,10 @@ function draw(side, film, other, t) {
 document.querySelectorAll('.moment').forEach((card, n) => {
   const range = card.querySelector('input'), clock = card.querySelector('output'), button = card.querySelector('.play button')
   const sides = [...card.querySelectorAll('.side')], last = +range.max
-  // the still picture shows where the two have come clearly apart; playing starts at the second they share
-  const apart = films[n][0].robot.findIndex((a, i) => i <= 40 && Math.hypot(a[0] - films[n][1].robot[i][0], a[1] - films[n][1].robot[i][1]) > 1.5)
+  // the still picture shows where somebody was seen too late, or else where the two have come clearly apart; playing starts at the second they share
+  const late = Math.min(...films[n].flatMap(f => f.people.flatMap(p => p.late))), apart = films[n][0].robot.findIndex((a, i) => i <= 40 && Math.hypot(a[0] - films[n][1].robot[i][0], a[1] - films[n][1].robot[i][1]) > 1.5)
   let playing = 0, before = 0, fresh = true
-  range.value = Math.max(0, apart)
+  range.value = late < last ? late : Math.max(0, apart)
   const show = () => { sides.forEach((s, i) => draw(s, films[n][i], films[n][1 - i], +range.value)); clock.textContent = (range.value / 4).toFixed(1) + ' s later' }
   const run = now => {
     if (!playing) return
