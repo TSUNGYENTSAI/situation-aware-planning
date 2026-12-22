@@ -82,10 +82,10 @@ If behaviour is a list of rules, a wish from the warehouse floor can be one line
 | Somebody asks | The lab says |
 |---|---|
 | "It crawls round every corner and there is hardly ever anybody there." | **Reject.** 6 % more jobs, no contact, but people are seen too late to stop twice as often |
-| "It keeps stopping on the main roads." | **Accept** a new `no_stop` line. 22 % less standing there, nothing else gets worse |
+| "It keeps stopping on the main roads." | **Accept** a new `no_stop` line. 22 % less standing there, and no requirement is broken |
 | "Can it be more careful before crossings?" | **Not decided.** A third fewer late sightings for 3 % fewer jobs, but one wait that was 2 s too long |
 
-The last one came out of the lab itself. It had found a gap in this very rulebook: the robot drives onto crossings at full speed and sees people too late, four to five times an hour. The simulated robot stops at once, so nobody was touched. A real one would not.
+The last one came out of the lab itself. It had found a gap in this very rulebook: four to five times an hour the robot sees somebody too late to stop, and in about half of the cases looked at it was driving onto a crossing at full speed. The simulated robot stops at once, so nobody was touched. A real one cannot do that.
 
 ## Why not just learn it end to end?
 
