@@ -97,6 +97,7 @@ Then change a line in [`rulebook.yaml`](saplan/rulebook.yaml) and run it again.
 | [`mpc.py`](saplan/mpc.py) | from cells to smooth motion |
 | [`sim.py`](saplan/sim.py), [`viz.py`](saplan/viz.py) | everything around it |
 | [`web/`](web/) | the playground: the same planner in the browser |
+| [`learn/`](learn/) | the learned driver, and the comparison |
 
 ## What it is not
 
@@ -106,9 +107,17 @@ Then change a line in [`rulebook.yaml`](saplan/rulebook.yaml) and run it again.
 - Sometimes a person leaves the robot no choice but to stop where it should not, on average for about 12 seconds in 5 minutes.
 - The order of who goes first is a plain list of tie-breakers in the rulebook. It is data, but it is still a list somebody wrote.
 
-## Where this goes next
+## Why not just learn it end to end?
 
-Rules like these look modest next to end-to-end models. I think they are useful *because* a model may do the driving one day: a rulebook that can be read is also a teacher, a guard and a judge. The simulator already takes any planner (`Simulation(..., planner=...)`) and books every rule it uses or breaks, so a learned driver can be measured by the same rules as this one.
+Rules like these look modest next to end-to-end models. I think they are useful *because* a model may do the driving one day: a rulebook that can be read is also a teacher, a guard and a judge. [`learn/`](learn/) is a first, small try at that. A network learns to drive by watching the planner, and the same rulebook judges both.
+
+![One line changed after training. The search goes round through the next aisle. The network alone drives past the box against the lane. The network with the rulebook as a guard breaks no rule, but circles in front of the box and never arrives.](learn/detour.png)
+
+- In the building it was trained in, the network does as many jobs as the planner it copies. It breaks a rule about once in 140 decisions.
+- Change one line of the rulebook afterwards, and the network does not notice. With the rulebook as a guard it obeys at once.
+- But **a guard can say no; it cannot say what to do instead.** That gap, between obeying a rule and planning with it, is where I would like to go next.
+
+The network sees lanes and people as clean input, not pixels, and it can hardly beat the planner it copies. What the numbers do not show is listed [there](learn/README.md#what-the-numbers-do-not-show).
 
 Things I would like to discuss:
 
