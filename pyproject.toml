@@ -13,10 +13,11 @@ requires = ["setuptools>=61"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools]
-packages = ["saplan"]
+packages = ["saplan", "saplan.lab"]
 
 [tool.setuptools.package-data]
 saplan = ["rulebook.yaml"]
+"saplan.lab" = ["report.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

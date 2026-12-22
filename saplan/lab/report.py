@@ -207,11 +207,12 @@ def _moments(study, world):
     legend = "".join(f'<li><i class="{c}"></i>{v} × {t}</li>' for c, v, t in (
         ("behind", behind, "further behind with the change"), ("same", same, "within a metre of each other"), ("ahead", ahead, "further ahead with the change")))
     text = (f'<h2>Where they choose differently</h2><p>On {min(study["sample"].n, study["wanted"]["days"]["examined"])} of the days both rulebooks were asked in every situation what they would do. They disagreed in {study["differed"]:,} of '
-            f'{study["asked"]:,} decisions ({_percent(share)}), at {len(study["moments"])} separate moments. For {len(followed)} of these the world was copied '
-            f'and both were allowed to drive on for half a minute:</p><div class="split">{bar}</div><ul class="legend">{legend}</ul>')
+            f'{study["asked"]:,} decisions ({_percent(share)}), at {len(study["moments"])} separate moments. For {len(followed)} of these, '
+            f'the ones after which something went wrong or the plans led furthest apart, the world was copied and both were allowed to drive on for half a minute:</p><div class="split">{bar}</div><ul class="legend">{legend}</ul>')
     cards = [_card(n, name, m, film, box, study, world) for n, ((name, m, film), (box, _)) in enumerate(zip(study["cards"], _boxes(study, world)))]
-    text += (f'<p style="margin-top:22px">{_number(len(cards))} of them, found automatically. Both sides start from the same second of the same day. '
-             f'The highlighted rules shape the plan at that moment: without them it would be a different one.</p>')
+    text += (f'<p style="margin-top:22px">{_number(len(cards))} of them, found automatically. Both sides start from the same second of the same day; '
+             f'the picture opens where they have come clearly apart, and Play starts at the second they share. '
+             f'The highlighted rules shape the plan at the moment shown: without them it would be a different one.</p>')
     return text + _keys(world) + "".join(cards) + f'<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="floor">{floor.svg(world)}</g></defs></svg>'
 
 
@@ -225,7 +226,7 @@ def _keys(world):
     square = '<svg viewBox="0 0 26 14"><rect x="7" y="1.5" width="11" height="11" rx="1.5" fill="var(--{})"/></svg>'
     ghost = '<svg viewBox="0 0 26 14"><circle cx="13" cy="7" r="5.3" fill="none" stroke="var(--soft)" stroke-width="1.6" stroke-dasharray="2.6 2"/></svg>'
     items = ((robot.format("old"), "robot today: line reserved, dots expected"), (robot.format("new"), "robot with the change"), (ghost, "where the other one is"), (dot.format("person"), "person"),
-             (square.format("truck"), "forklift"), (square.format("thing"), "thing on the floor"), (square.format("walk"), "walkway"), (square.format("narrow"), "one-lane aisle"))
+             (square.format("truck"), "forklift"), (square.format("thing"), "thing on the floor (outline: not seen yet)"), (square.format("walk"), "walkway"), (square.format("narrow"), "one-lane aisle"))
     return '<ul class="legend keys small">' + "".join(f"<li>{s}{t}</li>" for s, t in items) + "</ul>"
 
 
@@ -250,7 +251,7 @@ def _only_near(film, box):
 
 def _card(n, name, m, film, box, study, world):
     x, y, w, h = box
-    view = f"{x:.2f} {world.size[1] - .5 - y - h - .5 + .0:.2f} {w:.2f} {h:.2f}"
+    view = f"{x:.2f} {world.size[1] - 1 - y - h:.2f} {w:.2f} {h:.2f}"
     sides = []
     for side, book, title in zip(SIDES, study["books"], ("Today", "With the change")):
         active = {r for s in SIDES for why in film[s]["why"] for r in why} | set(study["change"].ids)
@@ -322,7 +323,7 @@ def _numbers(study):
         mean, low, high = sample.interval(k)
         sign = 1 if better == "more" else -1
         rows.append(f'<tr><td>{name}<br><span class="soft small">{unit}</span></td><td class="n" data-label="today">{a.mean():.{digits}f}</td>'
-                    f'<td class="n" data-label="with it">{b.mean():.{digits}f}</td><td>{_strip(a, b, sign, margin, digits)}</td>'
+                    f'<td class="n" data-label="with it">{b.mean():.{digits}f}</td><td>{_strip(a, b, sign, margin, digits, sorted((sign * low, sign * high)))}</td>'
                     f'<td class="n sure">{_signed(mean, digits)}<br>{_signed(low, digits)} to {_signed(high, digits)}</td></tr>')
     return (f'<h2>What changed, day by day</h2><p class="soft">Each dot is one day: how much better (right) or worse (left) it went with the change. The bar is the '
             f'average and how far it could be off. The red area is further than the requirements allow.</p><div class="card"><table class="numbers"><thead><tr><th>Measure</th>'
@@ -333,7 +334,8 @@ def _signed(v, digits):
     return f"{0:.{digits}f}" if abs(v) < .5 * 10 ** -digits else f"{v:+.{digits}f}".replace("-", "−")
 
 
-def _strip(a, b, sign, margin, digits):
+def _strip(a, b, sign, margin, digits, span):
+    """One dot per day, better to the right; the average and its uncertainty on top; what the requirements forbid in red."""
     d = sign * (b - a)
     reach = max(abs(d).max(), (margin or 0) * 1.3, 1e-9) * 1.04
     x = lambda v: 160 + 150 * v / reach
@@ -346,15 +348,9 @@ def _strip(a, b, sign, margin, digits):
         up = taken[slot] = taken.get(slot, -1) + 1
         y = 20 + (up + 1) // 2 * 5.2 * (-1) ** up if up < 7 else 20
         dots.append(f'<circle class="day" cx="{x(d[n]):.1f}" cy="{y:.1f}" r="3"><title>day {n + 1}: {a[n]:.{digits}f} today, {b[n]:.{digits}f} with the change</title></circle>')
-    low, high = _spread(d)
+    low, high = span
     return (f'<svg class="strip" viewBox="0 0 320 40">{boxes}<line class="zero" x1="160" x2="160" y1="2" y2="38"/>{"".join(dots)}'
             f'<line class="span" x1="{x(low):.1f}" x2="{x(high):.1f}" y1="20" y2="20"/><circle class="mean" cx="{x(d.mean()):.1f}" cy="20" r="5"/></svg>')
-
-
-def _spread(d):
-    import numpy as np
-    draw = np.random.default_rng(1).integers(len(d), size=(4000, len(d)))
-    return np.percentile(d[draw].mean(1), [2.5, 97.5])
 
 
 # ---- the rulebook itself ---------------------------------------------------------------------------------------------

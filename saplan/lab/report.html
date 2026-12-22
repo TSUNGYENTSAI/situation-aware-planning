@@ -154,7 +154,10 @@ function draw(side, film, other, t) {
 document.querySelectorAll('.moment').forEach((card, n) => {
   const range = card.querySelector('input'), clock = card.querySelector('output'), button = card.querySelector('.play button')
   const sides = [...card.querySelectorAll('.side')], last = +range.max
-  let playing = 0, before = 0
+  // the still picture shows where the two have come clearly apart; playing starts at the second they share
+  const apart = films[n][0].robot.findIndex((a, i) => i <= 40 && Math.hypot(a[0] - films[n][1].robot[i][0], a[1] - films[n][1].robot[i][1]) > 1.5)
+  let playing = 0, before = 0, fresh = true
+  range.value = Math.max(0, apart)
   const show = () => { sides.forEach((s, i) => draw(s, films[n][i], films[n][1 - i], +range.value)); clock.textContent = (range.value / 4).toFixed(1) + ' s later' }
   const run = now => {
     if (!playing) return
@@ -162,8 +165,8 @@ document.querySelectorAll('.moment').forEach((card, n) => {
     if (+range.value >= last) stop(); else playing = requestAnimationFrame(run)
   }
   const stop = () => { cancelAnimationFrame(playing); playing = 0; button.textContent = 'Play' }
-  button.onclick = () => { if (playing) return stop(); if (+range.value >= last) range.value = 0; before = performance.now(); button.textContent = 'Pause'; playing = requestAnimationFrame(run) }
-  range.oninput = () => { stop(); show() }
+  button.onclick = () => { if (playing) return stop(); if (fresh || +range.value >= last) range.value = 0; fresh = false; before = performance.now(); button.textContent = 'Pause'; playing = requestAnimationFrame(run) }
+  range.oninput = () => { fresh = false; stop(); show() }
   show()
 })
 </script>

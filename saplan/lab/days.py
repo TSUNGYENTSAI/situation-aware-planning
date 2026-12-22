@@ -19,6 +19,7 @@ FUTURE = round(30 / TICK)       # how long both futures are followed
 DIFFERENT = 0.5                 # [m] two plans that never lead further apart than this are the same choice
 SAME = round(4 / TICK)          # disagreeing again within this time is still the same moment
 SAVE = round(10 / TICK)         # a copy of the world is put aside this often, to get back to a moment quickly
+SOON = round(10 / TICK)         # what went wrong within this time may have to do with the choice
 MOST = 3                        # moments per day and driver whose two futures are driven
 SIDES = "today", "proposed"
 
@@ -64,8 +65,14 @@ def outcome(rows):
             "metres": rows[-1]["metres"] - rows[0]["metres"]}
 
 
+def went_wrong(rows):
+    return sum((row["gap"] < 0) + row["bump"] + row["late"] for row in rows)
+
+
 def day(scene, seed, ticks, driver, driving, ask=True):
-    """One day with `driving` at the wheel. Returns its numbers and, if asked, the moments at which the other would differ."""
+    """One day with `driving` at the wheel. Returns its numbers and, if asked, the moments at which the other would differ.
+
+    Both futures are driven for a few of them: first those after which something went wrong, then the widest apart."""
     me, other = driver[driving], driver[SIDES[driving == SIDES[0]]]
     moments, asked, differed, saved = [], [0], [0], []
 
@@ -92,7 +99,7 @@ def day(scene, seed, ticks, driver, driving, ask=True):
             saved.append(me.take_over(sim))
         record.step()
     fit = [m for m in moments if m.t + FUTURE <= ticks]
-    for m in sorted(fit, key=lambda m: -m.apart)[:MOST]:
+    for m in sorted(fit, key=lambda m: (-went_wrong(record.rows[m.t:m.t + SOON]), -m.apart))[:MOST]:
         there = me.take_over(saved[m.t // SAVE])
         while there.now < m.t:
             there.step()
