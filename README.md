@@ -62,7 +62,8 @@ In simulation, in this warehouse, with these simulated people: 9 on foot, 2 fork
 
 ![Contacts, jobs done and seconds blocking the way, with all rules and with groups of rules taken out.](docs/rules.png)
 
-- With all rules, the robot never touched anybody while moving, in 16 runs of 5 minutes. Without the rules about people it did in 12 of the 16. Those rules cost about one job in ten.
+- With all rules, the robot never touched anybody while moving, in 32 runs of 5 minutes, and never came closer than 15 cm. Without the rules about people it touched somebody in 24 of the 32. Those rules cost about one job in nine.
+- The same count over [300 runs in the browser](web/check.html), 20 hours of driving: no contact, closest 17 cm. A wide count is worth it. An earlier version looked just as good in 32 runs, and only 128 more showed that it brushed against somebody in 3 of them.
 - The rules about where to stop make almost no difference to a robot on its own. They start to matter when robots meet:
 
 ![Jobs done, share of robots stuck and average look-ahead for fixed horizons and for the situation-dependent one, for 1, 5 and 10 robots.](docs/horizon.png)
@@ -102,7 +103,7 @@ Then change a line in [`rulebook.yaml`](saplan/rulebook.yaml) and run it again.
 - It is a 2D simulation with perfect sensing inside the field of view, on a 1 m grid. It has not driven a real robot.
 - People are predicted to keep walking as they do now. They also mind the robot: they stop or walk around it. Real people are less predictable and less polite.
 - Between robots, the plan on the grid cannot collide, because no two reserved pieces overlap. Towards people there is no such guarantee. That part is measured, not proven.
-- Sometimes a person leaves the robot no choice but to stop where it should not, on average for about 7 seconds in 5 minutes.
+- Sometimes a person leaves the robot no choice but to stop where it should not, on average for about 12 seconds in 5 minutes.
 - The order of who goes first is a plain list of tie-breakers in the rulebook. It is data, but it is still a list somebody wrote.
 
 ## Where this goes next
