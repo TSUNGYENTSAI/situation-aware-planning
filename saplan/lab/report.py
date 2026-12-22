@@ -430,16 +430,12 @@ def _weight(survey, i):
         return "good", "the engine itself needs it"
     if survey["without"]:
         broken = [f for f in survey["without"][i] if f.status == "broken"]
-        unsure = [f for f in survey["without"][i] if f.status == "unsure"]
         if broken:
             return "good", "load-bearing: " + _list([_loss(f) for f in broken])
-        if unsure:
-            return "warn", "perhaps: without it, " + _list([_loss(f) for f in unsure])
-        if shapes or not among:
-            return "soft", "nothing on the list breaks without it" if shapes else "never mattered on these days"
-    if not shapes and among:
-        return "good", f"only matters between robots: {_percent(among)} of decisions in {Path(survey['wanted']['robots']).stem.replace('_', ' ')}"
-    return ("good", "shapes what it does") if shapes else ("warn", "never mattered on these days")
+    if not shapes:
+        return ("good", f"only matters between robots: {_percent(among)} of decisions in {Path(survey['wanted']['robots']).stem.replace('_', ' ')}") if among else \
+            ("warn", "changed no decision here; is it needed?")
+    return ("soft", "nothing on the list breaks without it") if survey["without"] else ("good", "shapes what it does")
 
 
 def _loss(f):
@@ -458,7 +454,7 @@ def rulebook_page(survey) -> str:
         for i, rule in book.rules.items():
             tone, words = _weight(survey, i)
             share = survey["shapes"].get(i)
-            bar = "" if share is None else f'<div class="share"><i style="width:{70 * share / top:.1f}%"></i><span>{_percent(share) if share else "0 %"}</span></div>'
+            bar = "" if share is None else f'<div class="share"><i style="width:{70 * share / top:.1f}%"></i><span>{_percent(share) if share else "none"}</span></div>'
             rows.append(f'<tr><td>{escape(rule["why"])}<br><span class="soft small">{i}: {escape(kind(rule))}</span></td><td>{bar}</td>'
                         f'<td><span class="state plain">{icon(tone)}<span>{escape(words)}</span></span></td></tr>')
         how = (f"“Without it”: {survey['days']} random days ({survey['hours']:.1f} h) were driven once more with this one rule left out, and judged by the "

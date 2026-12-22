@@ -1,6 +1,6 @@
 """python -m saplan.lab proposals/walkway-price.yaml     try a change to the rulebook on random days, write a report
 python -m saplan.lab check                            is the rulebook in order, and which rules shape what the robot does?
-python -m saplan.lab check --take-out                 the same, and what breaks when each rule is left out (a few minutes)"""
+python -m saplan.lab check --take-out                 the same, and what breaks when each rule is left out (about ten minutes)"""
 import argparse
 from pathlib import Path
 
