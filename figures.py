@@ -177,7 +177,7 @@ def control():
     fig.savefig("docs/control.png")
 
 
-def hero(seed=2, start=92, stop=130):
+def hero(seed=19, start=52, stop=82):
     sim = Simulation("scenes/shared_warehouse.yaml", seed=seed)
     sim.run(stop)
     poses, _ = mpc.drive(sim)
