@@ -1,0 +1,23 @@
+[project]
+name = "situation-aware-planning"
+version = "0.1.0"
+description = "A robot that drives by rules it can explain: semantic world model, rules as constraints, a horizon that follows the situation."
+requires-python = ">=3.10"
+dependencies = ["numpy", "pyyaml", "casadi", "matplotlib", "pillow"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["saplan"]
+
+[tool.setuptools.package-data]
+saplan = ["rulebook.yaml"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

@@ -1,0 +1,14 @@
+# Two robots, one aisle, and things in the way of one of them.
+name: "Aisle: something in the way"
+size: [26, 9]
+seconds: 40
+roads:
+  - {id: A, axis: x, at: 3, span: [0, 25]}
+stations: {S1: [1, 2], D1: [24, 2], S2: [24, 5], D2: [1, 5]}
+boxes:
+  - {at: [12, 3]}
+  - {at: [13, 3]}
+  - {at: [19, 3]}
+robots:
+  - {id: R1, at: S1, heading: N, goals: [D1]}
+  - {id: R2, at: S2, heading: S, goals: [D2]}

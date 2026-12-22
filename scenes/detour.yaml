@@ -1,0 +1,15 @@
+# A box in the aisle and a second aisle next to it. What happens is up to the rulebook (see figures.py).
+name: "Two ways round"
+size: [18, 10]
+seconds: 45
+service: 1
+roads:
+  - {id: Near, axis: x, at: 2, span: [0, 17]}
+  - {id: Far,  axis: x, at: 6, span: [0, 17]}
+  - {id: W,    axis: y, at: 0, span: [2, 7]}
+  - {id: E,    axis: y, at: 16, span: [2, 7]}
+stations: {S: [3, 1], G: [14, 1]}
+boxes:
+  - {at: [8, 2]}
+robots:
+  - {id: R1, at: S, heading: N, goals: [G]}

@@ -1,0 +1,52 @@
+# One robot in a warehouse full of people. Wide roads have a walkway along one side; where a walkway meets a road
+# there is a crossing. Green aisles are one lane wide and used both ways. People and forklifts run their own errands,
+# and things get left on the floor. The robot learns about all of that only when it sees it.
+name: "One robot, a shared warehouse"
+size: [42, 25]
+seconds: 240
+service: 2
+roads:
+  - {id: Dock,   axis: x, at: 2,  span: [0, 41], main: true, walkway: 1}
+  - {id: Middle, axis: x, at: 11, span: [0, 41], main: true, walkway: 1}
+  - {id: Pick,   axis: x, at: 21, span: [0, 41], main: true, walkway: -1}
+  - {id: West,   axis: y, at: 0,  span: [2, 22], main: true}
+  - {id: Spine,  axis: y, at: 20, span: [2, 22], main: true, walkway: 1}
+  - {id: East,   axis: y, at: 40, span: [2, 22], main: true}
+  - {id: A1, axis: y, at: 5,  span: [2, 12]}
+  - {id: A2, axis: y, at: 10, span: [2, 12], lanes: 1}
+  - {id: A3, axis: y, at: 14, span: [2, 12]}
+  - {id: A4, axis: y, at: 26, span: [2, 12], lanes: 1}
+  - {id: A5, axis: y, at: 30, span: [2, 12]}
+  - {id: A6, axis: y, at: 36, span: [2, 12], lanes: 1}
+  - {id: B1, axis: y, at: 5,  span: [11, 22], lanes: 1}
+  - {id: B2, axis: y, at: 9,  span: [11, 22]}
+  - {id: B3, axis: y, at: 15, span: [11, 22], lanes: 1}
+  - {id: B4, axis: y, at: 26, span: [11, 22]}
+  - {id: B5, axis: y, at: 31, span: [11, 22], lanes: 1}
+  - {id: B6, axis: y, at: 35, span: [11, 22]}
+zones:
+  - {id: Z1, kind: slow, label: "slow zone", rect: [26, 21, 34, 22], speed: 0.6}
+stations:
+  D1: [3, 1]
+  D2: [12, 1]
+  D3: [18, 1]
+  D4: [28, 1]
+  D5: [38, 1]
+  P1: [3, 23]
+  P2: [12, 23]
+  P3: [24, 23]
+  P4: [33, 23]
+  P5: [38, 23]
+  S1: [4, 7]
+  S2: [16, 6]
+  S3: [27, 8]
+  S4: [35, 6]
+  S5: [6, 17]
+  S6: [14, 18]
+  S7: [28, 17]
+  S8: [37, 16]
+walkers: 9
+forklifts: 2
+litter: {every: 6, last: [30, 80], most: 9}
+robots:
+  - {id: R1, at: D1, heading: N, roam: DPS}

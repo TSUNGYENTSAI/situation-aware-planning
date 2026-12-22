@@ -1,0 +1,12 @@
+# Four robots reach a crossing of equal roads at the same moment. By the book, everybody waits for their right.
+name: "Junction: four arrive at once"
+size: [17, 17]
+seconds: 30
+roads:
+  - {id: EW, axis: x, at: 8, span: [0, 16]}
+  - {id: NS, axis: y, at: 8, span: [0, 16]}
+robots:
+  - {id: R1, at: [2, 8],  heading: E, goals: [[15, 8]]}
+  - {id: R2, at: [9, 2],  heading: N, goals: [[9, 15]]}
+  - {id: R3, at: [15, 9], heading: W, goals: [[2, 9]]}
+  - {id: R4, at: [8, 15], heading: S, goals: [[8, 2]]}

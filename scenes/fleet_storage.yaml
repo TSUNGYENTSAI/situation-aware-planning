@@ -1,0 +1,23 @@
+# Dense storage: the green aisles are one lane wide and used in both directions, with no passing place inside.
+# A robot has to look all the way to the far end before it may enter.
+name: "Dense storage: one-lane, two-way aisles"
+size: [24, 16]
+seconds: 75
+roads:
+  - {id: South, axis: x, at: 1,  span: [0, 23], main: true}
+  - {id: North, axis: x, at: 13, span: [0, 23], main: true}
+  - {id: West,  axis: y, at: 0,  span: [1, 14]}
+  - {id: East,  axis: y, at: 22, span: [1, 14]}
+  - {id: A1, axis: y, at: 5,  span: [1, 14], lanes: 1}
+  - {id: A2, axis: y, at: 9,  span: [1, 14], lanes: 1}
+  - {id: A3, axis: y, at: 14, span: [1, 14], lanes: 1}
+  - {id: A4, axis: y, at: 18, span: [1, 14], lanes: 1}
+stations: {P1: [4, 7], P2: [8, 9], P3: [15, 6], P4: [17, 8], D1: [3, 0], D2: [11, 0], D3: [19, 0], D4: [6, 15], D5: [12, 15], D6: [20, 15]}
+boxes:
+  - {at: [14, 10], t: 25}
+robots:
+  - {id: R1, at: D1, heading: N, goals: [D4, P2, D3], roam: DP}
+  - {id: R2, at: D4, heading: S, goals: [D2, P1, D5], roam: DP}
+  - {id: R3, at: D3, heading: N, goals: [P4, D6, D1], roam: DP}
+  - {id: R4, at: D6, heading: S, goals: [P3, D2], roam: DP}
+  - {id: R5, at: D2, heading: N, goals: [D5, P3], roam: DP}

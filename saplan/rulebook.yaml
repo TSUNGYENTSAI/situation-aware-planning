@@ -1,0 +1,46 @@
+# The whole driving policy. The engine knows four kinds of constraint and nothing about manoeuvres:
+#
+#   forbid   the step is not allowed
+#   no_stop  you may pass, but a plan must not end here
+#   limit    maximum speed [m/s]
+#   cost     allowed, at a price, on one of the levels below
+#
+# `where` names a fact about the world (saplan/facts.py). Change this file, not the code.
+
+levels: [courtesy, efficiency]      # compared in this order; prices only trade off inside one level
+
+rules:
+  # space
+  - {id: floor_only,        forbid: true,  where: off_road,               why: "racks and walls are not floor"}
+  - {id: private_station,   forbid: true,  where: someone_elses_station,  why: "only enter the station you serve"}
+  - {id: blocked,           forbid: true,  where: thing_there,            why: "something is lying there"}
+  # people
+  - {id: people_first,      forbid: true,  where: person_there,           why: "somebody will be there"}
+  - {id: give_way_crossing, forbid: true,  where: crossing_in_use,        why: "somebody is about to cross"}
+  - {id: slow_near_people,  limit: 0.6,    where: person_close,           why: "slow near people"}
+  - {id: walkway,           cost: 1, level: courtesy, limit: 0.6, where: on_walkway, why: "the walkway is for people"}
+  # places
+  - {id: blind_corner,      limit: 0.8,    where: at_blind_corner,        why: "blind corner ahead"}
+  - {id: zone_speed,        limit: zone,   where: in_speed_zone,          why: "slow zone"}
+  - {id: keep_junction_clear, no_stop: true, where: in_junction,          why: "never stop inside a junction"}
+  - {id: keep_crossing_clear, no_stop: true, where: in_crossing,          why: "never stop on a crossing"}
+  - {id: keep_aisle_clear,    no_stop: true, where: in_single_lane,       why: "no passing place in here"}
+  - {id: not_against_traffic, no_stop: true, where: facing_traffic,       why: "do not stop facing traffic"}
+  # other robots
+  - {id: reserved_space,    forbid: true,  where: held_by_robot,          why: "another robot has reserved it"}
+  - {id: right_of_way,      cost: 1, level: courtesy,   where: promised_to_robot_with_priority, why: "they go first"}
+  # getting there
+  - {id: travel_direction,  cost: 4, level: efficiency, where: against_lane, why: "keep to your lane"}
+  - {id: lane_change,       cost: 1, level: efficiency, where: across_lane,  why: "stay in lane"}
+  - {id: turning,           cost: 1, level: efficiency, where: turns,        why: "turning is slow"}
+  - {id: time,              cost: 1, level: efficiency, where: ticks,        why: "get there"}
+
+# Which of two robots goes first: the first line that separates them decides.
+right_of_way: [urgent, waited_longer, ahead, on_main_road, from_priority_side, name]
+
+speed: 1.2           # limit where no rule says otherwise [m/s]
+patience: 6.0        # [s] waiting lifts a robot one step in `waited_longer`; anybody standing longer counts as a thing
+commit: 1.5          # [s] at least this much of the plan is reserved
+horizon: {min: 3.0, max: 30.0}   # [s] look at least `min`, then on until a place where stopping is allowed
+sight: 8.0           # [m]
+memory: 40.0         # [s] a thing not looked at for this long is no longer taken for granted

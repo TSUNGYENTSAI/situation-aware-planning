@@ -1,0 +1,116 @@
+"""Behaviour is checked from outside, on what was driven, not on what the planner says about itself."""
+import itertools
+import math
+import re
+from pathlib import Path
+
+import pytest
+
+from saplan.rules import Rulebook
+from saplan.search import TICK
+from saplan.sim import Simulation, pose
+
+BODY = {"walker": 0.25, "forklift": 0.45}
+ROBOT = 0.33
+
+
+def path(sim, name="R1"):
+    return [f["robots"][name]["cell"] for f in sim.log]
+
+
+def test_the_engine_names_no_manoeuvre():
+    words = re.compile(r"overtak|give.?way|detour|yield_to|evad|swerve", re.I)
+    for file in ("rules.py", "search.py", "facts.py", "sim.py"):
+        code = re.sub(r'"""[\s\S]*?"""|#.*', "", (Path("saplan") / file).read_text())
+        assert not words.search(code), file
+
+
+def drive(rules=None, traffic="right"):
+    from saplan.world import load_scene
+    scene = dict(load_scene("scenes/detour.yaml"), traffic=traffic)
+    sim = Simulation(scene, Rulebook(overrides=rules), explain=False)
+    sim.run()
+    assert sim.robots[0].done == 1
+    return path(sim)
+
+
+def test_one_line_in_the_rulebook_changes_the_manoeuvre():
+    assert (8, 3) in drive()                                                    # borrows the other lane
+    far = drive({"travel_direction.forbid": True})
+    assert (8, 3) not in far and any(y >= 6 for _, y in far)                    # goes round through the other aisle
+
+
+def test_left_hand_traffic_needs_no_other_code():
+    from saplan.world import load_scene
+    scene = load_scene("scenes/detour.yaml")
+    right, left = drive(), drive(traffic="left")
+    size = scene["size"]
+    assert (12, 2) in right and (12, 3) in left and size[0] == 18
+
+
+def test_looks_as_far_as_the_place_requires():
+    sim = Simulation("scenes/fleet_storage.yaml", explain=False)
+    sim.run()
+    look = {"open": [], "one lane": []}
+    for f in sim.log:
+        for r in f["robots"].values():
+            ahead = {tag for s in r["steps"] for tag in sim.world.places[s.b].tags}
+            look["one lane" if "single_lane" in ahead else "open"].append((r["end"] - f["t"]) * TICK)
+    assert max(look["one lane"]) > 12 and sorted(look["open"])[len(look["open"]) // 2] <= 4
+
+
+@pytest.mark.parametrize("scene", ["fleet_aisle", "fleet_junction", "fleet_storage", "fleet_warehouse"])
+def test_robots_keep_apart_and_nobody_gets_stuck(scene):
+    sim = Simulation(f"scenes/{scene}.yaml", explain=False)
+    sim.run()
+    for f in sim.log:
+        for k in range(4):
+            now = [pose(r, f["t"] + k / 4)[:2] for r in f["robots"].values()]
+            assert all(math.dist(a, b) > 2 * ROBOT for a, b in itertools.combinations(now, 2))
+        assert all(r["waited"] * TICK < 30 for r in f["robots"].values())
+    assert all(r.done for r in sim.robots)
+
+
+@pytest.mark.parametrize("seed", range(8))
+def test_one_robot_among_people(seed):
+    sim = Simulation("scenes/shared_warehouse.yaml", seed=seed, explain=False)
+    sim.run(180)
+    for f, g in itertools.pairwise(sim.log):
+        r = f["robots"]["R1"]
+        for k in range(6):
+            (x, y, _), (x2, y2, _) = pose(r, f["t"] + k / 6), pose(r, f["t"] + (k + 1) / 6)
+            if math.dist((x, y), (x2, y2)) < 1e-6:
+                continue                                                        # standing still is the safe state
+            assert all(math.dist((x, y), b) > ROBOT + 0.3 for b in f["boxes"])
+            for name, m in f["movers"].items():
+                p = [a + (b - a) * k / 6 for a, b in zip(m["pos"], g["movers"][name]["pos"])]
+                assert math.dist((x, y), p) > ROBOT + BODY[m["kind"]], (f["t"], name)
+        assert r["waited"] * TICK <= 60
+    assert sim.robots[0].done >= 2
+
+
+def forbidden_waits(sim):
+    """Seconds spent standing where the rules say `no_stop`."""
+    seconds = 0
+    for f in sim.log:
+        r = f["robots"]["R1"]
+        halfway = any(s.t0 < f["t"] < s.t1 for s in r["steps"])
+        seconds += TICK * bool(r["waited"] and not halfway and not sim.book.may_stop(sim.world, r["cell"], r["heading"]))
+    return seconds
+
+
+@pytest.mark.parametrize("seed", range(3))
+def test_it_only_waits_where_waiting_is_allowed(seed):
+    from saplan.world import load_scene
+    scene = load_scene("scenes/shared_warehouse.yaml")
+    crowded = Simulation(scene, seed=seed, explain=False)
+    crowded.run(180)
+    assert forbidden_waits(crowded) <= 12                                       # people may leave it no choice, briefly
+    empty = Simulation(dict(scene, walkers=0, forklifts=0, litter=None), seed=seed, explain=False)
+    empty.run(180)
+    assert forbidden_waits(empty) == 0
+
+
+def test_what_happens_to_the_robot_does_not_depend_on_what_it_does():
+    a, b = (Simulation("scenes/shared_warehouse.yaml", Rulebook(overrides=o), seed=1, explain=False) for o in (None, {"speed": 0.8}))
+    assert a.dice.random() == b.dice.random() and [m.pos for m in a.movers] == [m.pos for m in b.movers]
