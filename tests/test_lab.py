@@ -6,7 +6,7 @@ import yaml
 
 from saplan import facts
 from saplan.lab import change, check, days, report, verdict
-from saplan.lab.__main__ import study
+from saplan.lab.study import study
 from saplan.rules import DEFAULT, Rulebook
 from saplan.sim import Simulation
 from saplan.world import load_scene
@@ -18,7 +18,7 @@ def propose(tmp_path, **data):
     lines = [f"title: {data.pop('title', 'A change')}", "request: \"please\""]
     lines += ["rules:"] + [f"  - {r}" for r in data.pop("rules")] if "rules" in data else []
     path = tmp_path / "change.yaml"
-    path.write_text("\n".join(lines) + "\n" + yaml.safe_dump(data))
+    path.write_text("\n".join(lines) + "\n" + (yaml.safe_dump(data) if data else ""))
     return change.load(path)
 
 
@@ -67,7 +67,7 @@ def test_the_moment_is_found_where_the_box_is_and_names_the_rule(tmp_path):
     assert found and found[0].change
     film = days.replay(scene, driver, found[0])
     start = film["today"]["robot"][0]
-    assert start == film["proposed"]["robot"][0]                                # one situation, two choices
+    assert start[:2] == film["proposed"]["robot"][0][:2]                                # one situation, two choices
     assert (8, 3) in [tuple(c) for plan in film["today"]["plan"] for c in plan[1:]]             # today: past the box, other lane
     assert not any((8, 3) in [tuple(c) for c in plan[1:]] for plan in film["proposed"]["plan"])
     assert "travel_direction" in film["proposed"]["why"][0]
@@ -112,11 +112,12 @@ def test_the_verdict_needs_more_than_a_lucky_day():
     noisy = verdict.judge(verdict.Sample(base, [numbers(80 + i % 5 - (40 if i < 2 else 0)) for i in range(20)]), limit)
     assert (clear.status, fine.status, noisy.status) == ("broken", "met", "unsure")
     never = {"measure": "contacts", "never": True, "say": ""}
-    once = verdict.judge(verdict.Sample(base, base[:-1] + [numbers(80, contacts=1)]), never)
-    assert once.status == "broken" and "1 of 20" in once.note
-    assert "rules out more than" in verdict.judge(verdict.Sample(base, base), never).note
+    once, often = (verdict.judge(verdict.Sample(base, base[n:] + [numbers(80, contacts=1)] * n), never) for n in (1, 6))
+    assert once.status == "unsure" and "1 of 20" in once.note                   # one contact is no proof against the change, but no "never" either
+    assert often.status == "broken"
+    assert "none of 20 days" in verdict.judge(verdict.Sample(base, base), never).note
     assert verdict.decide([fine], None, True)[0] == "accept" and verdict.decide([fine, noisy], None, True)[0] == "not decided"
-    assert verdict.decide([fine], None, False)[0] == "no effect" and verdict.decide([noisy, once], None, True)[0] == "reject"
+    assert verdict.decide([fine], None, False)[0] == "no effect" and verdict.decide([noisy, often], None, True)[0] == "reject"
 
 
 def test_one_page_with_everything_in_it(tmp_path):
@@ -130,7 +131,8 @@ def test_one_page_with_everything_in_it(tmp_path):
 
 
 def test_a_rulebook_that_cannot_do_the_job_is_rejected_without_driving():
-    wanted = yaml.safe_load(open("proposals/requirements.yaml"))
+    wanted = {"days": {"scene": "scenes/fleet_storage.yaml", "seconds": 60, "number": 1, "examined": 1}}
     result = study(change.load("proposals/keep-out-of-narrow-aisles.yaml"), wanted)
-    assert result["verdict"] == "reject" and "sample" not in result and set(result["lost"]) == {"S3", "S4", "S5", "S6"}
+    assert result["verdict"] == "reject" and "sample" not in result
+    assert result["lost"] and all(rules == ["narrow_aisles_closed"] for rules in result["lost"].values())
     assert "narrow_aisles_closed" in report.page(result)

@@ -6,6 +6,7 @@ requirement would have held. Days are drawn as pairs, because both rulebooks dro
 from __future__ import annotations
 
 from dataclasses import dataclass
+from math import comb
 
 import numpy as np
 
@@ -64,13 +65,16 @@ def judge(sample: Sample, requirement: dict, sure=95) -> Finding:
             more = sample.n * (1.645 * redrawn.std() / max(1e-9, abs(margin - worse))) ** 2
             note = f"about {_round(more)} days would settle it if the numbers stay like this" if more < 1000 else "right at the limit"
         return Finding(measure, say, status, a.mean(), b.mean(), share, note)
-    total = max if measure == "longest_wait" else sum
-    old, new, limit = total(a), total(b), requirement.get("at_most", 0)
-    if new <= limit:
-        note = f"none in {sample.hours:.1f} h, which rules out more than {3 / sample.hours:.1f} per hour" if limit == 0 else f"the worst in {sample.hours:.1f} h"
-        return Finding(measure, say, "met", old, new, None, note)
-    days = int((b > limit).sum())
-    return Finding(measure, say, "old" if old >= new else "broken", old, new, None, f"seen on {days} of {sample.n} days")
+    # "never" and "at most": count the days on which it was not so
+    total, limit = max if measure == "longest_wait" else sum, requirement.get("at_most", 0)
+    before, after = int((a > limit).sum()), int((b > limit).sum())
+    if not after:
+        note = f"on none of {sample.n} days; what happens less than once in {sample.n / 3:.0f} days can be missed"
+        return Finding(measure, say, "met", total(a), total(b), None, note)
+    chance = sum(comb(before + after, k) for k in range(after, before + after + 1)) / 2 ** (before + after)
+    status = "broken" if 100 * chance <= 100 - sure else "unsure" if after > before else "old"
+    note = f"on {after} of {sample.n} days, today on {before}" + ("; too few to say whether the change is to blame" if status == "unsure" else "")
+    return Finding(measure, say, status, total(a), total(b), None, note)
 
 
 def _round(days):
