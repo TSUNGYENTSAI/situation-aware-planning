@@ -151,9 +151,9 @@ def table(rows):
 def timing(seeds=4):
     """Milliseconds for one decision (ticks in the middle of a step are not counted)."""
     found = {}
-    for who, make in DRIVERS.items():
+    for who, inner in {"rules, as in saplan": plan_by_search, "rules, map kept up to date": rules, "network": driver(),
+                       "network + guard": driver(guarded=True)}.items():
         times = found[who] = []
-        inner = plan_by_search if who == "rules" else make()
 
         def planner(sim, r, without=()):
             begin = time.perf_counter()
