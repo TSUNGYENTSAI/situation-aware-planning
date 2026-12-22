@@ -1,0 +1,7 @@
+# Verdict on 260 days: reject. 9 % fewer jobs, and twice as long in junctions and on crossings.
+# python -m saplan.lab proposals/keep-still-near-people.yaml --days 260     (32 days, the default, say the same)
+title: Stand still when somebody is near
+request: "When someone walks close to it, it should just stand still until they are gone. Slow is not good enough."
+rules:
+  - {id: slow_near_people,  forbid: true,  where: person_close,           why: "stand still near people"}
+aim: {close: less}

@@ -1,0 +1,9 @@
+# Verdict on 260 fresh days: not decided. A third fewer late sightings for 3 % fewer jobs, but one wait of 62 s, 2 s too long.
+# python -m saplan.lab proposals/slow-onto-crossings.yaml --days 260 --first-day 1000     (found on days 0 to 59)
+title: Slow down before a crossing
+request: "Five times an hour it comes upon somebody too late to stop, and mostly on crossings. Can it be more careful there?"
+rules:
+  - {id: slow_onto_crossings, limit: 0.8, where: onto_a_crossing,         why: "crossing ahead"}
+after: blind_corner
+facts: new_facts.py
+aim: {late: less}

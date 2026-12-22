@@ -1,0 +1,8 @@
+# Verdict: reject, before driving. Four stations could not be served any more.
+# python -m saplan.lab proposals/keep-out-of-narrow-aisles.yaml
+title: Keep out of the narrow aisles
+request: "In the narrow aisles nobody gets past it. Can it please stay out of them altogether?"
+rules:
+  - {id: narrow_aisles_closed, forbid: true,  where: in_narrow_aisle,     why: "nobody gets past in there"}
+after: private_station
+facts: new_facts.py
