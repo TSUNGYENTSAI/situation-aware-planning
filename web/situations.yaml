@@ -1,6 +1,6 @@
 # The buttons above the map. A situation is a scene (one of scenes/*.yaml by name, or written out here) and
 #   say    what to look at
-#   try    one change to offer, as a patch to the rulebook ({off: rule} switches a rule off), and what it does
+#   try    one change to offer, as a patch to the rulebook (`without`: rules to switch off), and what it does
 #   loop   stations the robot visits in turn, for ever
 #   people paths somebody walks each time the robot comes near a place, there and back
 # `loop` and `people` exist only in the playground, not in the Python simulation.
@@ -8,7 +8,8 @@
 - id: warehouse
   title: Shared warehouse
   scene: shared_warehouse
-  say: "One robot, nine people, two forklifts, things left on the floor. It knows only what it has seen."
+  seed: 9
+  say: "Nine people, two forklifts, things left on the floor. The robot knows only what it has seen."
   try: {label: "Drive on the left", traffic: left, then: "Same rules, same code. Only the driving side changed."}
 
 - id: lane
@@ -22,9 +23,9 @@
   title: Blind corner
   loop: [G, S]
   say: "Racks hide the aisle, so it slows down before it can see. Then somebody steps out."
-  try: {label: "Take away the corner rule", off: [blind_corner], then: "It comes in fast and has to stop late, next to the person."}
+  try: {label: "Forget the rules about people", without: [people_first, slow_near_people], then: "Now it just drives on, and the person has to stop."}
   people:
-    - {path: [[10, 10], [10, 3], [16, 3]], near: [10, 5], within: 5.2, speed: 1.2}
+    - {path: [[10, 10], [10, 3], [13, 3]], near: [10, 5], within: 3.6, speed: 1.3}
   scene:
     name: "Blind corner"
     size: [20, 12]
@@ -40,8 +41,8 @@
 - id: aisle
   title: One-lane aisle
   loop: [G, S]
-  say: "No passing place in the green aisle, so it plans all the way through before it goes in."
-  try: {label: "Allow stopping in there", off: [keep_aisle_clear], then: "It no longer has to see the way out. Compare how far ahead it looks."}
+  say: "No stopping in the green aisle. So before it goes in, its plan already reaches the far end."
+  try: {label: "Allow stopping in there", without: [keep_aisle_clear], then: "Now it looks 3 seconds ahead instead of 20 and more. Nobody set that number: the rule did."}
   scene:
     name: "One-lane aisle"
     size: [22, 12]
@@ -61,7 +62,7 @@
   say: "Only the walkway is left. It lets people go first, then takes it, slowly."
   try: {label: "Forbid the walkway", rules: {walkway.forbid: true}, then: "Now it waits where waiting is allowed. Tap a box to remove it."}
   people:
-    - {path: [[15, 6], [2, 6]], near: [10, 5], within: 6.5, speed: 1.1}
+    - {path: [[19, 6], [0, 6]], near: [10, 5], within: 6.5, speed: 1.2}
   scene:
     name: "Both lanes blocked"
     size: [20, 11]

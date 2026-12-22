@@ -21,7 +21,8 @@ class World {
     this.stations = Object.fromEntries(Object.entries(scene.stations || {}).map(([k, [x, y]]) => [k, this.id(x, y)]));
     this.boxes = new Set();                    // what is really there; the robot only knows what it has seen
     this.seenFrom = new Map();
-    this.moves = [];                           // see candidateMoves
+    this.moves = [];                           // see candidateMoves and movesUnder
+    this.common = {};
     const axes = new Map(), walk = new Set();
     for (const road of scene.roads) {
       for (const cell of this.walkway(road)) walk.add(cell);

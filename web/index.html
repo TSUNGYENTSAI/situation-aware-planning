@@ -31,7 +31,6 @@
       </div>
       <div class="seg" id="speed" role="radiogroup" aria-label="Speed"></div>
       <div class="seg" id="tool" role="radiogroup" aria-label="What a click puts down"></div>
-      <label class="check"><input type="checkbox" id="onlyknown"> Only what it knows</label>
     </div>
   </section>
   <section id="ahead">
@@ -39,11 +38,14 @@
     <canvas id="chart" aria-label="Seconds of plan over the last minute"></canvas>
     <ul class="legend">
       <li><i class="solid"></i>reserved</li>
-      <li><i class="dots"></i>forecast, up to a place where it may stop</li>
+      <li><i class="dots"></i>forecast</li>
+      <li><i class="ring"></i>may stop here</li>
+      <li><i class="dots people"></i>where it expects people to go</li>
       <li><i class="seen"></i>in sight</li>
       <li><i class="box"></i>known</li>
       <li><i class="box hollow"></i>not noticed yet</li>
       <li><i class="box gone"></i>remembered, but gone</li>
+      <li><label class="check"><input type="checkbox" id="onlyknown"> show only what it knows</label></li>
     </ul>
   </section>
   <aside id="rules" aria-label="Rulebook">

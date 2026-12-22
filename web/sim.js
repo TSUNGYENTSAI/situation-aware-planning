@@ -98,7 +98,7 @@ class Simulation {
     const r = this.robot;
     if (r.goal !== null && r.cell !== r.goal || r.busy > this.now) return;
     if (r.goal !== null) { r.done++; r.goal = null; }
-    if (r.loop.length && !r.goals.length) r.goals = [...r.loop];
+    if (!r.goals.length) r.goals = r.loop.filter(c => c !== r.cell);
     if (r.goals.length) {
       if (r.goals[0] !== r.cell) r.goal = r.goals.shift();
     } else if (r.roam) {
@@ -207,7 +207,7 @@ class Simulation {
   step() { this.think(); this.advance(); }
 
   // ---- what the visitor can do
-  forget() { this.maps.clear(); }                  // the rules or the map changed: nothing computed before holds
+  forget() { this.maps.clear(); this.world.common = {}; }      // the rules or the map changed: nothing computed before holds
 
   toggleBox(cell) {
     const { world } = this;

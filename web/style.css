@@ -28,7 +28,7 @@ h1 { font-size: 20px; font-weight: 700; letter-spacing: -.01em; }
 header a { color: var(--soft); font-size: 13px; }
 
 /* ---- layout: everything on one screen where there is room for it ---- */
-main { display: grid; gap: 12px 20px; padding: 0 20px 16px; grid-template-columns: minmax(0, 1fr) 372px;
+main { display: grid; gap: 10px 20px; padding: 0 20px 14px; grid-template-columns: minmax(0, 1fr) 372px;
   grid-template-rows: auto auto minmax(300px, 1fr) auto; height: calc(100vh - 54px); min-height: 640px;
   grid-template-areas: "situations rules" "say rules" "stage rules" "ahead rules"; }
 #situations { grid-area: situations; display: flex; gap: 6px; }
@@ -54,7 +54,7 @@ main { display: grid; gap: 12px 20px; padding: 0 20px 16px; grid-template-column
 @keyframes in { from { opacity: 0; } }
 #now { display: flex; align-items: center; gap: 8px; height: 38px; padding: 0 12px; overflow: hidden; background: var(--paper); border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0; font-size: 13px; color: var(--soft); }
 #now > span { flex: none; }
-#because { flex: 1; display: flex; gap: 5px; overflow: hidden; }
+#because { flex: 1; display: flex; gap: 5px; overflow: hidden; mask-image: linear-gradient(to left, transparent, #000 24px); -webkit-mask-image: linear-gradient(to left, transparent, #000 24px); }
 #because span { flex: none; padding: 3px 9px; border-radius: 6px; background: var(--ego-soft); color: var(--ink); white-space: nowrap; }
 #status { flex: none; font-variant-numeric: tabular-nums; }
 #status.bad { color: var(--person); font-weight: 600; }
@@ -67,18 +67,22 @@ main { display: grid; gap: 12px 20px; padding: 0 20px 16px; grid-template-column
 .seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--press); }
 .seg button { padding: 5px 11px; border-radius: 6px; font-size: 13px; color: var(--soft); white-space: nowrap; }
 .seg button[aria-checked=true] { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
-.check { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--soft); cursor: pointer; margin-left: auto; }
+.check { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); cursor: pointer; }
+.check input { margin: 0; }
+.legend li:last-child { margin-left: auto; }
 input[type=checkbox], input[type=range] { accent-color: var(--ego); }
 
 /* ---- how far ahead ---- */
 #ahead { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: baseline; }
 #ahead h2 { grid-column: 1; }
 #ahead output { color: var(--ego); margin-left: 6px; font-variant-numeric: tabular-nums; }
-#chart { grid-column: 1 / -1; width: 100%; height: 84px; }
+#chart { grid-column: 1 / -1; grid-row: 2; width: 100%; height: 72px; }
 .legend { display: flex; flex-wrap: wrap; gap: 2px 14px; list-style: none; font-size: 12px; color: var(--soft); }
 .legend i { display: inline-block; width: 18px; height: 10px; margin-right: 6px; vertical-align: -1px; }
 .legend .solid { height: 4px; border-radius: 2px; background: var(--ego); vertical-align: 3px; }
-.legend .dots { height: 4px; vertical-align: 3px; background: radial-gradient(circle, var(--ego) 1.7px, transparent 2px) 0 0 / 6px 4px; }
+.legend .dots { height: 4px; vertical-align: 3px; color: var(--ego); background: radial-gradient(circle, currentColor 1.7px, transparent 2px) 0 0 / 6px 4px; }
+.legend .people { color: var(--person); }
+.legend .ring { width: 10px; border: 2.5px solid var(--ego); border-radius: 9px; background: var(--paper); }
 .legend .seen { background: var(--ego); opacity: .25; border-radius: 2px; }
 .legend .box { width: 10px; background: var(--box); border: 1.5px solid var(--box); border-radius: 2px; }
 .legend .hollow { background: none; }
@@ -133,20 +137,26 @@ code, pre { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
 #changes button { padding: 6px 12px; border-radius: 7px; background: var(--press); font-size: 13px; }
 .foot { padding: 8px 16px 10px; font-size: 12px; color: var(--soft); border-top: 1px solid var(--line); }
 
+@media (max-width: 1500px) { .legend { grid-column: 1 / -1; } }
+
 /* ---- small screens: the map stays in view while the rules scroll ---- */
 @media (max-width: 940px) {
   header { padding: 12px 14px 8px; flex-wrap: wrap; gap: 2px 16px; }
   h1 { font-size: 18px; }
   main { display: flex; flex-direction: column; height: auto; min-height: 0; padding: 0 0 24px; gap: 10px; }
   #situations { overflow-x: auto; padding: 2px 14px; scrollbar-width: none; }
-  #say { padding: 0 14px; align-items: flex-start; min-height: 62px; }
+  #say { padding: 0 14px; }
+  #say span { flex: 1 1 200px; }
   #stage { position: sticky; top: 0; z-index: 2; background: var(--page); }
   #now { border-radius: 0; border-width: 1px 0 0; }
   #map { flex: none; height: min(44vh, 74vw); }
-  #bar { border-radius: 0; border-width: 0 0 1px; padding: 7px 10px; gap: 8px; }
-  .icon { width: 38px; height: 38px; }
-  .seg button { padding: 8px 10px; }
-  .check { margin-left: 0; min-height: 30px; }
+  #bar { border-radius: 0; border-width: 0 0 1px; padding: 7px 10px; gap: 8px; flex-wrap: nowrap; justify-content: space-between; }
+  .icon { width: 36px; height: 38px; }
+  .seg button { padding: 8px 9px; }
+  .seg .word, #now > span { display: none; }
+  .check { min-height: 30px; }
+  .legend li:last-child { margin-left: 0; }
+  #say { flex-wrap: wrap; gap: 8px; }
   #ahead { padding: 0 14px; }
   .legend { grid-column: 1 / -1; }
   #rules { margin: 0 10px; }

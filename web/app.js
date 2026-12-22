@@ -7,19 +7,19 @@ const make = (tag, props = {}, ...children) => {
   node.append(...children);
   return node;
 };
-const dark = matchMedia("(prefers-color-scheme: dark)");
+const dark = matchMedia("(prefers-color-scheme: dark)"), wide = matchMedia("(min-width: 941px)");
 const view = new View($("floor"));
 const app = {
   sit: null, sim: null, book: null, traffic: null,
   playing: true, speed: 2, tool: "box", onlyKnown: false,
   why: new Map(),                                 // rule id -> the plan without that rule, if it would be a different one
   open: null, over: null,                         // the rule whose details are open, and the one under the mouse
-  next: 0, history: [], contacts: 0, touching: null, tried: false, hinted: false,
+  next: 0, history: [], contacts: 0, touching: false, hinted: false,
 };
 
 // ---- situations ------------------------------------------------------------------------------------------------
 function choose(sit, patch = {}) {
-  Object.assign(app, { sit, book: new Rulebook(DATA.rulebook, sit.scene.rules), traffic: sit.scene.traffic || "right", tried: false, open: null, over: null });
+  Object.assign(app, { sit, book: new Rulebook(DATA.rulebook, sit.scene.rules), traffic: sit.scene.traffic || "right", open: null, over: null });
   for (const [path, value] of Object.entries(patch)) change(path, value);
   restart();
   drawRules();
@@ -30,33 +30,37 @@ function choose(sit, patch = {}) {
 function restart() {
   const { sit } = app, scene = { ...sit.scene, traffic: app.traffic };
   app.sim = new Simulation(scene, app.book, { seed: sit.seed, loop: sit.loop, people: sit.people });
-  Object.assign(app, { history: [], contacts: 0, touching: null, why: new Map(), next: 0 });
+  Object.assign(app, { history: [], contacts: 0, touching: false, why: new Map(), next: 0 });
   view.show(app.sim.world);
   think();
   drawSay();
 }
 
+/** Is the change this situation offers in force, whether by its button or by hand? */
+function tried() {
+  const { rules = {}, without = [], traffic } = app.sit.try, get = path => path.split(".").reduce((node, key) => node.get ? node.get(key) : node[key], app.book.rules);
+  return Object.entries(rules).every(([path, value]) => get(path) === value) && without.every(id => get(id).off) && (!traffic || app.traffic === traffic);
+}
+
 function drawSay() {
-  const { sit, tried } = app;
-  $("say").firstElementChild.textContent = tried ? sit.try.then : sit.say;
-  $("try").textContent = tried ? "Undo" : sit.try.label;
-  $("try").classList.toggle("on", tried);
+  const { sit } = app, on = tried();
+  $("say").firstElementChild.textContent = on ? sit.try.then : sit.say;
+  $("try").textContent = on ? "Undo" : sit.try.label;
+  $("try").classList.toggle("on", on);
 }
 
 $("try").onclick = () => {
-  const { sit } = app, { rules = {}, off = [], traffic } = sit.try;
-  if (app.tried) {
+  const { sit } = app, { rules = {}, without = [], traffic } = sit.try;
+  if (tried()) {
     for (const path of Object.keys(rules)) restore(path.split(".")[0]);
-    off.forEach(restore);
+    without.forEach(restore);
     if (traffic) change("traffic", sit.scene.traffic || "right");
   } else {
     for (const [path, value] of Object.entries(rules)) change(path, value);
-    for (const id of off) change(id + ".off", true);
+    for (const id of without) change(id + ".off", true);
     if (traffic) change("traffic", traffic);
   }
-  app.tried = !app.tried;
   edited();
-  drawSay();
 };
 
 // ---- the clock ---------------------------------------------------------------------------------------------------
@@ -64,6 +68,7 @@ $("try").onclick = () => {
 function think() {
   app.sim.think();
   note();
+  app.busy = true;                                // this frame has had its share of work
 }
 
 /** The visitor changed something: look and plan again at once, also while paused. */
@@ -85,8 +90,10 @@ function note() {
 /** The counterfactual test, a few rules per frame: would the plan be different without this one? */
 function askWhy() {
   const { sim } = app, begin = performance.now();
+  if (app.busy) { app.busy = false; return; }
   if (!sim.planned) return;
   const rules = sim.suspects();
+  for (const id of app.why.keys()) if (app.book.rules.get(id).off) app.why.delete(id);
   for (let i = 0; i < rules.length && performance.now() - begin < 5; i++) {
     const rule = rules[app.next++ % rules.length], other = sim.without(rule);
     if (other) app.why.set(rule.id, other);
@@ -94,7 +101,7 @@ function askWhy() {
   }
 }
 
-let last = 0;
+let last = 0, written = null;
 function frame(now) {
   const seconds = Math.min(0.1, Math.max(0, (now - last) / 1000)), { sim } = app, before = sim.clock;
   last = now;
@@ -117,10 +124,11 @@ function frame(now) {
 
 /** Does the moving robot touch somebody? Counted, not hidden. */
 function touch() {
-  const { sim } = app, s = sim.running(), at = pose(sim.world, sim.robot, sim.clock);
-  const near = room => sim.movers.find(m => { const p = m.during(sim.clock - sim.now); return Math.hypot(p[0] - at[0], p[1] - at[1]) < 0.33 + m.body + room; });
-  if (app.touching) { if (!near(0.15)) app.touching = null; return; }
-  if (s && s.a !== s.b && !sim.pausedBy.length && (app.touching = near(0))) {
+  const { sim } = app, at = pose(sim.world, sim.robot, sim.clock), was = pose(sim.world, sim.robot, sim.clock - 0.02);
+  const near = room => sim.movers.some(m => { const p = m.during(sim.clock - sim.now); return Math.hypot(p[0] - at[0], p[1] - at[1]) < 0.33 + m.body + room; });
+  if (app.touching) app.touching = near(0.15);
+  else if (sim.running() && Math.hypot(at[0] - was[0], at[1] - was[1]) > 1e-4 && near(0)) {
+    app.touching = true;
     app.contacts++;
     view.ping(at, view.colors.person);
   }
@@ -135,7 +143,7 @@ function play(on) {
 }
 $("play").onclick = () => play(!app.playing);
 $("step").onclick = () => { play(false); app.until = Math.floor(app.sim.clock + 1e-6) + 1; };
-$("again").onclick = restart;
+$("again").onclick = () => { restart(); play(true); };
 addEventListener("keydown", e => {
   if (e.metaKey || e.ctrlKey || e.altKey || e.target.matches("input, button, a")) return;
   const key = { " ": "play", ".": "step", r: "again" }[e.key];
@@ -148,6 +156,7 @@ function segment(box, options, current, pick) {
     const b = make("button", { type: "button", title: title || "" });
     b.innerHTML = label;
     b.setAttribute("role", "radio");
+    if (title) b.setAttribute("aria-label", title);
     b.setAttribute("aria-checked", value === current);
     b.onclick = () => { for (const other of box.children) other.setAttribute("aria-checked", other === b); pick(value); };
     return b;
@@ -206,12 +215,22 @@ function tap(cell, person) {
   else if (!sim.toggleBox(cell)) return view.ping(cell, view.colors.faint);
   used();
   replan();
+  if (sim.world.boxes.has(cell) && !sim.robot.things.has(cell)) tell("Not in sight, so it does not know yet");
+}
+
+let telling = 0;
+function tell(text) {
+  clearTimeout(telling);
+  $("hint").textContent = text;
+  $("hint").hidden = false;
+  telling = setTimeout(() => { $("hint").hidden = true; }, 2600);
 }
 
 /** Until the first click: show that the floor can be clicked, just ahead of the robot. */
 function invite() {
   const { sim } = app, ahead = sim.robot.steps.filter(s => s.a !== s.b)[3], beat = Math.floor(performance.now() / 1500);
   if (sim.clock * TICK < 3 || !app.playing) return;
+  $("hint").textContent = `${matchMedia("(pointer: coarse)").matches ? "Tap" : "Click"} the floor to drop a box`;
   $("hint").hidden = false;
   if (ahead && beat !== app.beat) { app.beat = beat; view.ping(ahead.b, view.colors.ghost); }
 }
@@ -250,13 +269,16 @@ function edited() {
   app.sim.forget();
   replan();
   drawRules();
+  if (app.open) show(app.open);
+  drawSay();
   remember();
 }
 
 const yaml = value => typeof value === "string" && /[^\w]/.test(value) ? JSON.stringify(value) : String(value);
 /** A rule the way it stands in rulebook.yaml. */
 function line(rule) {
-  const keys = ["id", "forbid", "no_stop", "limit", "cost", "level", "where", "why"].filter(k => k in rule);
+  const own = Object.keys(ORIGINAL.get(rule.id)).filter(k => !["where", "why"].includes(k));
+  const keys = [...new Set([...own, "forbid", "no_stop", "limit", "cost", "level", "where", "why"])].filter(k => k in rule);
   return `- {${keys.map(k => `${k}: ${k === "why" ? JSON.stringify(rule[k]) : yaml(rule[k])}`).join(", ")}}`;
 }
 const same = rule => !rule.off && line(rule) === line(ORIGINAL.get(rule.id));
@@ -281,6 +303,7 @@ function drawRules() {
       make("div", { className: "knob" }, make("span", { textContent: "Drives on the" }),
         segment(make("div", { className: "seg" }), [["left", "left"], ["right", "right"]], app.traffic, side => { change("traffic", side); edited(); })),
       ...Object.entries(KNOBS).map(([key, [label, lo, hi, by, unit]]) => slider(label, app.book.data[key], lo, hi, by, unit, v => change(key, v)))));
+  written = null;                                  // the new rows do not show yet which rules are at work
   drawChanges();
 }
 
@@ -292,7 +315,7 @@ function ruleRow(rule) {
   row.classList.toggle("edited", !same(rule));
   const head = make("button", { type: "button", className: "head" }, make("i"), make("span", { className: "why", textContent: rule.why }), make("span", { className: "what", textContent: verdict(rule) }));
   head.setAttribute("aria-expanded", open);
-  head.onclick = () => { app.open = open ? null : rule.id; drawRules(); $("list").querySelector(`[data-id=${rule.id}] .head`).focus({ preventScroll: true }); };
+  head.onclick = () => { app.open = open ? null : rule.id; drawRules(); show(rule.id); $("list").querySelector(`[data-id=${rule.id}] .head`).focus({ preventScroll: true }); };
   const on = make("input", { type: "checkbox", checked: !rule.off, title: "Switch this rule off or on" });
   on.setAttribute("aria-label", "Use the rule: " + rule.why);
   on.onchange = () => { if (on.checked) delete rule.off; else rule.off = true; edited(); };
@@ -301,6 +324,11 @@ function ruleRow(rule) {
   row.onpointerleave = () => { app.over = null; };
   if (open) row.append(details(rule));
   return row;
+}
+
+function show(id) {
+  const row = $("list").querySelector(`[data-id=${id}]`);
+  if (wide.matches) row.scrollIntoView({ block: "nearest" });
 }
 
 function details(rule) {
@@ -354,16 +382,14 @@ function drawChanges() {
   if (app.traffic !== (app.sit.scene.traffic || "right")) put(app.sit.file || "the scene", app.sit.scene.traffic ? `traffic: ${app.sit.scene.traffic}` : "", `traffic: ${app.traffic}`);
   $("changes").hidden = !files.size;
   $("changes").querySelector("pre").replaceChildren(...[...files].flatMap(([file, lines]) => [make("b", { textContent: file }),
-    ...lines.map(([sign, text]) => make(sign === "+" ? "ins" : "del", { textContent: `${sign} ${text}` }))]));
+    ...lines.map(([sign, text]) => make(sign === "+" ? "ins" : "del", { textContent: `${sign} ${text.replace(/^- /, "")}` }))]));
 }
 
 $("undo").onclick = () => {
   for (const id of ORIGINAL.keys()) restore(id);
   for (const key of Object.keys(KNOBS)) app.book.data[key] = DATA.rulebook[key];
   change("traffic", app.sit.scene.traffic || "right");
-  app.tried = false;
   edited();
-  drawSay();
 };
 $("share").onclick = async () => {
   try { await navigator.clipboard.writeText(location.href); $("share").textContent = "Copied"; } catch { $("share").textContent = "Copy it from the address bar"; }
@@ -399,13 +425,12 @@ function recall() {
 addEventListener("hashchange", recall);
 
 // ---- what changes from moment to moment ------------------------------------------------------------------------------
-let written = "";
 function write(node, text) { if (node.textContent !== text) node.textContent = text; }
 function drawState() {
   const { sim, why } = app, r = sim.robot, ids = [...app.book.rules.keys()].filter(id => why.has(id));
   const goal = r.goal === null ? "" : Object.keys(sim.world.stations).find(k => sim.world.stations[k] === r.goal);
   const time = Math.floor(sim.clock * TICK);
-  write($("status"), [`${Math.floor(time / 60)}:${String(time % 60).padStart(2, "0")}`, `${r.done} ${r.done === 1 ? "errand" : "errands"} done`,
+  write($("status"), [`${Math.floor(time / 60)}:${String(time % 60).padStart(2, "0")}`, `${r.done} ${r.done === 1 ? "errand" : "errands"}`,
     app.contacts ? `${app.contacts} ${app.contacts === 1 ? "contact" : "contacts"}` : ""].filter(Boolean).join("  ·  "));
   $("status").classList.toggle("bad", app.contacts > 0);
   const point = app.history.at(-1);
@@ -427,9 +452,8 @@ function drawState() {
 // ---- go ------------------------------------------------------------------------------------------------------------
 $("situations").append(...DATA.situations.map((s, i) => make("button", { type: "button", value: s.id, textContent: s.title, title: `${s.title} (${i + 1})`, onclick: () => choose(s) })));
 segment($("speed"), [[0.5, "½×"], [1, "1×"], [2, "2×"], [4, "4×"]], app.speed, v => { app.speed = v; });
-segment($("tool"), [["box", '<svg viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M3 3h10v10H3zM5 5l6 6M11 5l-6 6"/></svg> Box', "Click the floor to drop or remove a box"],
-  ["person", '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="3"/></svg> Person', "Click the floor to add a person"]], app.tool, v => { app.tool = v; });
-$("hint").textContent = matchMedia("(pointer: coarse)").matches ? "Tap the floor to drop a box" : "Click the floor to drop a box";
+segment($("tool"), [["box", '<svg viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M3 3h10v10H3zM5 5l6 6M11 5l-6 6"/></svg><span class="word"> Box</span>', "Click the floor to drop or remove a box"],
+  ["person", '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="3"/></svg><span class="word"> Person</span>', "Click the floor to add a person"]], app.tool, v => { app.tool = v; });
 $("onlyknown").onchange = e => { app.onlyKnown = e.target.checked; };
 play(true);
 recall();
