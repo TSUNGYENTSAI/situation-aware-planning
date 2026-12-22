@@ -76,7 +76,7 @@ class Moves:
                 s = Step(a, b, d, 0, 1, cells, turned)
                 if not self.con.fixed(s):
                     continue
-                s.limit = self.con.speed(s)
+                s.limit = self.con.speed_later(s)
                 s.t1 = duration(metres, s.limit, turned)
                 out.append((s, self.con.price(s), metres))
             self.cache[key] = out
