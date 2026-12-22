@@ -33,8 +33,7 @@ class Moment:
     t: int                      # tick at which the two plans led furthest apart
     driving: str                # which rulebook had brought the robot here
     apart: float                # [m] how far apart that was
-    first: int = 0              # ticks from the first to the last disagreement
-    last: int = 0
+    last: int                   # tick of the last disagreement that belongs to it
     change: dict = field(default_factory=dict)      # measure -> proposed minus today over the next half minute
 
     def harm(self, measure=None):
@@ -44,8 +43,9 @@ class Moment:
 
 def apart(robot, plan, other, now):
     """[m] How far apart two plans for the same robot lead, as far as both look ahead."""
-    ends = [p.steps[-1].t1 for p in (plan, other) if p and p.steps] or [now]
-    ways = [{"cell": robot.cell, "heading": robot.heading, "steps": p.steps if p else []} for p in (plan, other)]
+    steps = [p.steps if p else robot.steps for p in (plan, other)]                  # no plan: it finishes what it has begun
+    ends = [s[-1].t1 for s in steps if s] or [now]
+    ways = [{"cell": robot.cell, "heading": robot.heading, "steps": s} for s in steps]
     return max(math.dist(pose(ways[0], t)[:2], pose(ways[1], t)[:2]) for t in range(now, min(ends) + 1))
 
 
@@ -78,7 +78,7 @@ def day(scene, seed, ticks, driver, driving, ask=True):
         if gap >= DIFFERENT:
             differed[0] += 1
             if not moments or sim.now - moments[-1].last > SAME:
-                moments.append(Moment(seed, sim.now, driving, gap, sim.now, sim.now))
+                moments.append(Moment(seed, sim.now, driving, gap, sim.now))
             m = moments[-1]
             m.last = sim.now
             if gap > m.apart:
@@ -141,7 +141,7 @@ def replay(scene, driver, m: Moment, ticks=round(20 / TICK)):
         twin = driver[side].take_over(sim)
         twin.explain = True                                 # which rules shape the plan, at every tick
         rows = Recorder(twin).run(ticks).rows
-        out[side] = {**film(twin), "told": outcome(rows), "first": outcome(rows[:round(5 / TICK)]),
+        out[side] = {**film(twin), "told": outcome(rows),
                      "starts": next((i * TICK for i, row in enumerate(rows) if not row["waiting"]), None)}
     return out
 
