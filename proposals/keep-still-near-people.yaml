@@ -1,0 +1,5 @@
+title: Stand still when somebody is near
+request: "When someone walks close to it, it should just stand still until they are gone. Slow is not good enough."
+rules:
+  - {id: slow_near_people,  forbid: true,  where: person_close,           why: "stand still near people"}
+aim: {close: less}
