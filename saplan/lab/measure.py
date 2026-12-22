@@ -27,7 +27,7 @@ MEASURES = {
     "in_the_way": ("standing in a junction or on a crossing", "min per hour", "less", 2),
     "on_main": ("standing on a main road", "min per hour", "less", 2),
     "waiting": ("standing still with a job to do", "% of the time", "less", 1),
-    "longest_wait": ("longest standstill", "s", "less", 0),
+    "longest_wait": ("longest standstill of the day", "s", "less", 0),
     "wrong_side": ("driving on the wrong side", "min per hour", "less", 2),
     "walkway": ("driving on the walkway", "min per hour", "less", 2),
 }

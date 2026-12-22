@@ -6,6 +6,7 @@ import inspect
 import json
 import math
 import re
+from collections import Counter
 from html import escape
 from pathlib import Path
 
@@ -213,7 +214,7 @@ def _moments(study, world):
     text += "".join(_one_by_one(study, f) for f in study["findings"] if f.status == "broken")
     cards = [_card(n, name, m, film, box, study, world) for n, ((name, m, film), (box, _)) in enumerate(zip(study["cards"], _boxes(study, world)))]
     text += (f'<p style="margin-top:22px">{_number(len(cards))} of them, found automatically. Both sides start from the same second of the same day. '
-             f'The picture opens where they have come clearly apart; Play starts at the second they share. '
+             f'The picture opens where somebody is seen too late, or where the two are clearly apart; Play starts at the second they share. '
              f'The highlighted rules shape the plan at the moment shown: without them it would be a different one.</p>')
     return text + _keys(any(p["late"] for _, _, film in study["cards"] for side in SIDES for p in film[side]["people"].values())) + "".join(cards) + f'<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="floor">{floor.svg(world)}</g></defs></svg>'
 
@@ -340,8 +341,9 @@ def _numbers(study):
         rows.append(f'<tr><td>{name}<br><span class="soft small">{unit}</span></td><td class="n" data-label="today">{a.mean():.{digits}f}</td>'
                     f'<td class="n" data-label="with it">{b.mean():.{digits}f}</td><td>{_strip(a, b, sign, margin, digits, sorted((sign * low, sign * high)))}</td>'
                     f'<td class="n sure">{_signed(mean, digits)}<br>{_signed(low, digits)} to {_signed(high, digits)}</td></tr>')
-    return (f'<h2>What changed, day by day</h2><p class="soft">Each dot is one day: how much better (right) or worse (left) it went with the change. The bar is the '
-            f'average and how far it could be off. The red area is further than the requirements allow.</p><div class="card"><table class="numbers"><thead><tr><th>Measure</th>'
+    each = "Each dot is one day" if sample.n <= MANY else "The higher a column, the more days"
+    return (f'<h2>What changed, day by day</h2><p class="soft">{each}: how much better (right) or worse (left) it went with the change. The black dot is the '
+            f'average, with how far it could be off. The red area is further than the requirements allow.</p><div class="card"><table class="numbers"><thead><tr><th>Measure</th>'
             f'<th class="n">Today</th><th class="n">With it</th><th><span class="ends"><span>← worse</span><span>better →</span></span></th><th class="n">Difference</th></tr></thead>{"".join(rows)}</table></div>')
 
 
@@ -349,23 +351,30 @@ def _signed(v, digits):
     return f"{0:.{digits}f}" if abs(v) < .5 * 10 ** -digits else f"{v:+.{digits}f}".replace("-", "−")
 
 
+MANY = 80                       # more days than this are drawn as columns
+
+
 def _strip(a, b, sign, margin, digits, span):
-    """One dot per day, better to the right; the average and its uncertainty on top; what the requirements forbid in red."""
+    """One dot per day, or columns if there are many; better to the right. The average and its uncertainty on top, what the requirements forbid in red."""
     d = sign * (b - a)
     reach = max(abs(d).max(), (margin or 0) * 1.3, 1e-9) * 1.04
     x = lambda v: 160 + 150 * v / reach
     boxes, taken = "", {}
     if margin is not None:
         boxes = f'<rect class="bad" x="4" y="2" width="{x(-margin) - 4:.1f}" height="36"/><line class="edge" x1="{x(-margin):.1f}" x2="{x(-margin):.1f}" y1="2" y2="38"/>'
-    dots = []
-    for n in sorted(range(len(d)), key=lambda n: abs(d[n])):
+    dots, level = [], 20
+    if len(d) > MANY:
+        level, columns = 35, Counter(round(x(v) / 6) for v in d)
+        dots = [f'<rect class="day" x="{6 * slot - 2.5:.1f}" y="{30 - 27 * k / max(columns.values()):.1f}" width="5" height="{27 * k / max(columns.values()):.1f}">'
+                f'<title>{k} days</title></rect>' for slot, k in columns.items()]
+    for n in sorted(range(len(d)), key=lambda n: abs(d[n])) if len(d) <= MANY else ():
         slot = round(x(d[n]) / 6)
         up = taken[slot] = taken.get(slot, -1) + 1
         y = 20 + (up + 1) // 2 * 5.2 * (-1) ** up if up < 7 else 20
         dots.append(f'<circle class="day" cx="{x(d[n]):.1f}" cy="{y:.1f}" r="3"><title>day {n + 1}: {a[n]:.{digits}f} today, {b[n]:.{digits}f} with the change</title></circle>')
     low, high = span
     return (f'<svg class="strip" viewBox="0 0 320 40">{boxes}<line class="zero" x1="160" x2="160" y1="2" y2="38"/>{"".join(dots)}'
-            f'<line class="span" x1="{x(low):.1f}" x2="{x(high):.1f}" y1="20" y2="20"/><circle class="mean" cx="{x(d.mean()):.1f}" cy="20" r="5"/></svg>')
+            f'<line class="span" x1="{x(low):.1f}" x2="{x(high):.1f}" y1="{level}" y2="{level}"/><circle class="mean" cx="{x(d.mean()):.1f}" cy="{level}" r="{5 if level == 20 else 4}"/></svg>')
 
 
 # ---- the rulebook itself ---------------------------------------------------------------------------------------------
