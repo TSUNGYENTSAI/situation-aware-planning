@@ -1,7 +1,8 @@
 """Same scenes, same seeds, same dice for everybody, judged by the same rulebook. Writes learn/results.json.
 
-    python -m learn.evaluate 30              30 unseen seeds per case and driver, 240 s each
-    python -m learn.evaluate time            time per decision, one process, nothing else running
+    python -m learn.evaluate 40              40 unseen seeds per case and driver, 240 s each (about 20 minutes)
+    python -m learn.evaluate time            time per decision, in one process
+    python -m learn.evaluate table           prints the results again
 """
 from __future__ import annotations
 
@@ -10,6 +11,7 @@ import random
 import statistics
 import sys
 import time
+from collections import Counter
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
@@ -17,7 +19,8 @@ from saplan.rules import Rulebook
 from saplan.sim import plan_by_search
 from saplan.world import load_scene
 
-from .drivers import MOVES, PACES, Driver, build
+from .collect import DATA
+from .drivers import MOVES, PACES, Driver, build, rules
 from .judge import Judged, verdict
 from .model import driver
 from .observe import floor_distance
@@ -29,9 +32,10 @@ SECONDS = 240
 CASES = {"known building":         (SEEN, {}, {}),
          "new building":           (NEW, {}, {}),
          "twice the people":       (SEEN, {"walkers": 20, "forklifts": 5}, {}),
-         "rule change: forbid":    (SEEN, {}, {"travel_direction.forbid": True}),
-         "rule change: limit":     (SEEN, {}, {"slow_near_people.limit": 0.4}),
-         "rule change: price":     (SEEN, {}, {"travel_direction.level": "courtesy"})}
+         "new rule: forbid":       (SEEN, {}, {"travel_direction.forbid": True}),          # never against the lane
+         "new rule: limit":        (SEEN, {}, {"slow_near_people.limit": 0.4}),            # slower near people
+         "new rule: price":        (SEEN, {}, {"travel_direction.level": "courtesy"})}     # rather go round than borrow
+LINES = {case: edits for case, (_, _, edits) in CASES.items() if edits}
 
 
 def by_satnav(sim, r):
@@ -46,16 +50,21 @@ def by_dice(sim, r):
     return [(m, PACES[-1]) for m in rng.sample(range(len(MOVES)), len(MOVES))]
 
 
-DRIVERS = {"rules": lambda: None, "network": driver, "network + guard": lambda: driver(guarded=True)}
+def trained(path, guarded=False):
+    return lambda: driver(guarded, DATA / path)
+
+
+DRIVERS = {"rules": lambda: rules, "network": driver, "network + guard": lambda: driver(guarded=True)}
 CONTROLS = {"satnav + guard": lambda: Driver(by_satnav, True), "dice + guard": lambda: Driver(by_dice, True),
-            "network, no protective stop": driver}
+            "network, no protective stop": driver, "network, before DAgger": trained("round0.pt"),
+            "network, no satnav": trained("without_satnav.pt"), "network, no satnav + guard": trained("without_satnav.pt", True)}
 
 
 def simulate(case, who, seed, seconds=SECONDS, **kw):
-    path, changes, rules = CASES[case]
+    path, changes, edits = CASES[case]
     scene = dict(load_scene(path), **changes)
-    planner = {**DRIVERS, **CONTROLS}[who]()
-    sim = Judged(scene, Rulebook(overrides={**scene.get("rules", {}), **rules}), seed, planner=planner,
+    lines = {name: (Rulebook(overrides=new), next(iter(new)).split(".")[0]) for name, new in LINES.items()}
+    sim = Judged(scene, Rulebook(overrides=edits), seed, planner={**DRIVERS, **CONTROLS}[who](), lines=lines,
                  reflex="no protective stop" not in who, **kw)
     sim.run(seconds)
     return sim
@@ -65,27 +74,22 @@ def one(args):
     case, who, seed = args
     sim = simulate(case, who, seed)
     row = {"case": case, "driver": who, "seed": seed, **verdict(sim)}
-    row["against the lane"] = sum(s.t0 == f["t"] and against(sim, s) for f in sim.log for s in f["robots"]["R1"]["steps"][:1])
     if isinstance(sim.planner, Driver):
-        log = sim.planner.log
-        row["bumps"] = sum(why == "wall" for *_, why in log)
-        row["decisions"], row["overruled"] = len(log), sum((a.b, a.heading) != (b.b, b.heading) for _, a, b, _ in log)
-        row["slowed"] = sum(b.limit < a.limit and a.b == b.b and a.a != a.b for _, a, b, _ in log)
-        row["nothing allowed"] = sum(why == "nothing allowed" for *_, why in log)
+        log, guarded = sim.planner.log, sim.planner.guarded
+        row["decisions"] = len(log)
+        row["overruled"] = dict(Counter(why for *_, why in log if why and guarded))        # by which rule
+        row["slowed"] = sum(b.limit < a.limit and (a.b, a.heading) == (b.b, b.heading) for _, a, b, _ in log)
+        row["bumps"] = sum(why == "floor_only" for *_, why in log if not guarded)          # wanted to drive into a rack
+        row["wrong steps"] += row["bumps"]
     return row
 
 
-def against(sim, step):
-    from saplan.facts import against_lane
-    return against_lane(sim.world, sim.robots[0], step)
-
-
-def evaluate(seeds, cases=CASES, controls=True, workers=3):
-    jobs = [(c, d, s) for c in cases for d in DRIVERS for s in range(seeds)]
-    if controls:
-        jobs += [("known building", d, s) for d in CONTROLS for s in range(seeds)]
-    with ProcessPoolExecutor(workers) as pool:
-        return list(pool.map(one, jobs, chunksize=3))
+def evaluate(seeds, workers=3):
+    """Everybody in every case; the controls only in the known building. Yields the rows case by case."""
+    for case in CASES:
+        who = [*DRIVERS, *(CONTROLS if case == "known building" else ())]
+        with ProcessPoolExecutor(workers) as pool:
+            yield list(pool.map(one, [(case, d, s) for d in who for s in range(seeds)], chunksize=2))
 
 
 def spread(values, draws=2000):
@@ -95,16 +99,30 @@ def spread(values, draws=2000):
     return statistics.mean(values), means[int(.025 * draws)], means[int(.975 * draws)]
 
 
+def touched(r):
+    return bool(r["people touched"] + r["things touched"])
+
+
+COLUMNS = {"jobs": lambda r: r["jobs"], "steps against a rule": lambda r: r["wrong steps"],
+           "of these the new line": lambda r: r["against"].get(r["case"]), "overruled": lambda r: sum(r.get("overruled", {}).values()),
+           "seconds without progress": lambda r: r["stuck"], "seconds standing in the way": lambda r: r["no_stop"]}
+
+
 def table(rows):
-    keys = {"jobs": lambda r: r["jobs"], "people": lambda r: r["people touched"], "things": lambda r: r["things touched"],
-            "no way on [s]": lambda r: r["stuck"], "stands wrong [s]": lambda r: r["no_stop"],
-            "broken steps": lambda r: sum(r["broken"].values()) + r.get("bumps", 0),
-            "against lane": lambda r: r["against the lane"], "overruled": lambda r: r.get("overruled", 0)}
-    lines = ["| case | driver | " + " | ".join(keys) + " |", "|---|---|" + "---|" * len(keys)]
+    lines = ["| case | driver | " + " | ".join(COLUMNS) + " | jobs, compared with the rules | runs with a contact |",
+             "|---|---|" + "---|" * (len(COLUMNS) + 2)]
+    jobs = {(r["case"], r["driver"], r["seed"]): r["jobs"] for r in rows}
     for case, who in dict.fromkeys((r["case"], r["driver"]) for r in rows):
         mine = [r for r in rows if (r["case"], r["driver"]) == (case, who)]
-        cells = ["{:.1f} ({:.1f} to {:.1f})".format(*spread([f(r) for r in mine])) for f in keys.values()]
+        cells = ["" if get(mine[0]) is None else "{:.1f} ({:.1f} to {:.1f})".format(*spread([get(r) for r in mine])) for get in COLUMNS.values()]
+        pairs = [r["jobs"] - jobs[case, "rules", r["seed"]] for r in mine]
+        cells += ["" if who == "rules" else "{:+.1f} ({:+.1f} to {:+.1f})".format(*spread(pairs)), f"{sum(map(touched, mine))} of {len(mine)}"]
         lines.append(f"| {case} | {who} | " + " | ".join(cells) + " |")
+    for who in DRIVERS:
+        mine = [r for r in rows if r["driver"] == who]
+        broken = sum((Counter(r["broken"]) + Counter(floor_only=r.get("bumps", 0)) for r in mine), Counter())
+        lines += ["", f"{who}: a contact in {sum(map(touched, mine))} of {len(mine)} runs; rules broken: {dict(broken.most_common())}; "
+                      f"overruled by: {dict(sum((Counter(r.get('overruled')) for r in mine), Counter()).most_common())}"]
     return "\n".join(lines)
 
 
@@ -113,7 +131,7 @@ def timing(seeds=4):
     found = {}
     for who, make in DRIVERS.items():
         times = found[who] = []
-        inner = make() or plan_by_search
+        inner = plan_by_search if who == "rules" else make()
 
         def planner(sim, r, without=()):
             begin = time.perf_counter()
@@ -128,12 +146,22 @@ def timing(seeds=4):
             for who, t in found.items()}
 
 
+def save(data):
+    RESULTS.write_text(json.dumps(data, separators=(",", ":")).replace('{"case"', '\n{"case"'))
+
+
 if __name__ == "__main__":
+    what = sys.argv[1] if len(sys.argv) > 1 else "40"
     data = json.loads(RESULTS.read_text()) if RESULTS.exists() else {}
-    if sys.argv[1:] == ["time"]:
+    if what == "time":
         data["ms per decision"] = timing()
         print(json.dumps(data["ms per decision"], indent=1))
-    else:
-        data["seconds"], data["rows"] = SECONDS, evaluate(int(sys.argv[1]) if len(sys.argv) > 1 else 30)
+    elif what.isdigit():
+        data.update(seconds=SECONDS, rows=[])
+        for rows in evaluate(int(what)):
+            data["rows"] += rows
+            save(data)
+            print(rows[0]["case"], "done", flush=True)
+    save(data)
+    if what != "time":
         print(table(data["rows"]))
-    RESULTS.write_text(json.dumps(data, separators=(",", ":")).replace('{"case"', '\n{"case"'))

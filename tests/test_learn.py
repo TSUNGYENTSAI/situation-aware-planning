@@ -7,7 +7,7 @@ import pytest
 torch = pytest.importorskip("torch")
 
 from learn.drivers import MOVES, PACES, Driver, build, expert, name_of
-from learn.judge import Judged
+from learn.judge import Judged, contacts
 from learn.model import WEIGHTS, driver
 from learn.observe import CHANNELS, SCALE, Eyes, visible
 from learn.train import mirror
@@ -29,7 +29,7 @@ def path(sim):
 
 
 def forbidden(sim):
-    return {k: n for k, n in sim.broken.items() if k.startswith("forbid")}
+    return {rule: n for rule, n in sim.broken.items() if "forbid" in sim.book.rules[rule]}
 
 
 def dice(sim, r):
@@ -93,9 +93,11 @@ def test_one_decision_at_a_time_is_no_handicap():
 
 @pytest.mark.parametrize("seed", range(3))
 def test_the_guard_never_starts_a_forbidden_step(seed):
-    assert forbidden(run(Driver(dice), seed))                                  # the same proposals do break rules ...
+    loose = Driver(dice)
+    assert forbidden(run(loose, seed)) or any(why == "floor_only" for *_, why in loose.log)      # dice do break rules ...
     guarded = run(Driver(dice, guarded=True), seed)
-    assert not forbidden(guarded) and len(set(path(guarded))) > 5              # ... and the guard still lets it move
+    assert not guarded.broken and not [c for c in contacts(guarded) if c[1] == "thing"]
+    assert len(set(path(guarded))) > 5                                         # ... and the guard still lets them move
     assert not run(driver(guarded=True), seed).broken
 
 

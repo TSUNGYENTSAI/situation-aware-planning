@@ -19,9 +19,10 @@ def look(inputs, outputs, stride=1):
 class Network(nn.Module):
     """Three looks at the same floor, each coarser and wider than the one before."""
 
-    def __init__(self, width=32, hidden=192):
+    def __init__(self, width=32, hidden=192, without=()):
         super().__init__()
-        self.shape = width, hidden
+        self.shape = width, hidden, without                                    # `without`: channels it may not see
+        self.blind = [CHANNELS.index(name) for name in without]
         self.fine = nn.Sequential(look(len(CHANNELS), width), look(width, width))                              # 1 m
         self.middle = nn.Sequential(look(width, 2 * width, 2), *(look(2 * width, 2 * width) for _ in "12"))    # 2 m
         self.coarse = nn.Sequential(look(2 * width, 4 * width, 2), look(4 * width, 4 * width))                 # 4 m
@@ -33,6 +34,8 @@ class Network(nn.Module):
 
     def forward(self, picture, goal):
         """(score per move, score per move and pace)"""
+        if self.blind:
+            picture = picture.index_fill(1, torch.tensor(self.blind, device=picture.device), 0)
         fine = self.fine(picture)
         middle = self.middle(fine)
         (a, b), whole = self.near, self.coarse(middle)

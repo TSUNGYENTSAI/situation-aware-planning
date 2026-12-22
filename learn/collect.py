@@ -35,7 +35,9 @@ class Recorder:
         pic, goal = self.eyes(sim, r)
         advice = expert(sim, r)
         move, pace = advice[0]
-        self.rows.append(((pic * SCALE).round().astype(np.int8), goal, move, PACES.index(pace)))
+        pic = (pic * SCALE).round().astype(np.int8)
+        if not self.rows or (pic != self.rows[-1][0]).any() or move != self.rows[-1][2]:     # waiting is learned once
+            self.rows.append((pic, goal, move, PACES.index(pace)))
         if self.drive:
             return self.drive(sim, r)
         if self.rng.random() < STUMBLE:

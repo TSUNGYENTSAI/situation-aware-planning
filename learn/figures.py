@@ -1,0 +1,131 @@
+"""Draws learn/new_rule.png from learn/results.json, and learn/side_by_side.gif.   python -m learn.figures [chart|gif]"""
+from __future__ import annotations
+
+import json
+import sys
+from pathlib import Path
+
+import matplotlib.pyplot as plt
+import numpy as np
+from matplotlib.patches import Rectangle
+
+from saplan import viz
+from saplan.sim import TICK, pose
+from saplan.viz import EGO, INK, PAPER, PERSON, SOFT, tidy
+
+from .evaluate import DRIVERS, RESULTS, simulate, spread
+
+HERE, GREY = Path(__file__).parent, "#b9b7ae"
+PANELS = (("new rule: forbid", "travel_direction\n  cost: 4  >  forbid: true", "Never drive against the lane"),
+          ("new rule: limit", "slow_near_people\n  limit: 0.6  >  limit: 0.4", "Slower near people"),
+          ("new rule: price", "travel_direction\n  level: efficiency  >  courtesy", "Rather go round than borrow a lane"))
+
+
+def chart():
+    """Three one-line changes, made after training. Before and after, for each driver."""
+    rows = json.loads(RESULTS.read_text())["rows"]
+    seeds = len({r["seed"] for r in rows})
+
+    def bars(ax, case, value, fmt):
+        top = 0
+        for y, who in enumerate(DRIVERS):
+            for k, (where, color) in enumerate((("known building", GREY), (case, EGO))):
+                mean, low, high = spread([value(r, case) for r in rows if r["driver"] == who and r["case"] == where])
+                at = y + (-.19, .19)[k]
+                ax.barh(at, mean, height=.33, color=color, lw=0)
+                ax.plot([low, high], [at, at], c=INK, lw=1, zorder=3)
+                ax.text(high, at, "  " + fmt.format(mean), va="center", fontsize=8.5, color=INK, weight="bold" if k else "normal")
+                top = max(top, high)
+        ax.set(ylim=(len(DRIVERS) - .45, -.55), yticks=range(len(DRIVERS)), yticklabels=[])
+        tidy(ax, "x")
+        ax.spines["bottom"].set_visible(False)
+        return top
+
+    fig, axes = plt.subplots(2, 3, figsize=(10, 5.1), dpi=160, facecolor=PAPER, gridspec_kw={
+        "left": .145, "right": .985, "top": .70, "bottom": .055, "wspace": .12, "hspace": .42})
+    for (value, title, fmt), line in zip(((lambda r, case: r["against"].get(case, 0), "Steps against the new line, per run", "{:.1f}"),
+                                          (lambda r, case: r["jobs"], "Jobs done, per run", "{:.1f}")), axes):
+        tops = [bars(ax, case, value, fmt) for ax, (case, *_) in zip(line, PANELS)]
+        for ax in line:
+            ax.set_xlim(0, max(tops) * 1.2)
+            ax.set_title(title, fontsize=8.8, loc="left", color=INK, weight="bold", pad=5)
+        line[0].set_yticklabels(DRIVERS, fontsize=9, color=INK)
+    for ax, (_, code, says) in zip(axes[0], PANELS):
+        ax.text(0, 1.62, says, transform=ax.transAxes, fontsize=10.5, weight="bold", color=INK)
+        ax.text(0, 1.25, code.replace(">", "\N{RIGHTWARDS ARROW}"), transform=ax.transAxes, fontsize=8, family=["Menlo", "DejaVu Sans Mono"],
+                color=SOFT, linespacing=1.3)
+    fig.text(.012, .945, "One line of the rulebook is changed after training. Who follows?", fontsize=13, weight="bold", color=INK)
+    fig.text(.985, .95, f"{seeds} unseen runs of 4 minutes each; line: 95 % range of the mean", fontsize=8, color=SOFT, ha="right")
+    for x, color, text in ((.73, GREY, "old line"), (.83, EGO, "new line")):
+        fig.patches.append(Rectangle((x, .903), .012, .02, transform=fig.transFigure, fc=color))
+        fig.text(x + .017, .913, text, fontsize=8.5, color=INK, va="center")
+    fig.savefig(HERE / "new_rule.png")
+
+
+GIF_SEED, GIF_FIRST, GIF_LAST, GIF_CENTRE = 0, 0, 60, (20, 12)
+SUB, SPAN, WIDE = 4, (17.0, 12.5), 4.9        # pictures per tick, metres shown, inches per panel
+
+
+def _smooth(sim, first, last):
+    """The driven grid motion, a little rounded for the eye. x, y, angle at SUB moments per tick."""
+    raw = np.array([pose(sim.log[min(max(i // SUB, 0), len(sim.log) - 1)]["robots"]["R1"], i / SUB)
+                    for i in range(first * SUB - 8, last * SUB + 8)])
+    raw[:, 2] = np.unwrap(raw[:, 2])
+    kernel = np.hanning(7) / np.hanning(7).sum()
+    return np.stack([np.convolve(c, kernel, "same") for c in raw.T], 1)[8:-8]
+
+
+def _against(sim, case):
+    """Ticks at which a step starts that the new line speaks against."""
+    from saplan.facts import against_lane
+    return {s.t0: s for f in sim.log for s in f["robots"]["R1"]["steps"][:1] if s.t0 == f["t"] and against_lane(sim.world, sim.robots[0], s)}
+
+
+def _panel(fig, left, sim, paths, i, k, first, centre, title, wrong, vetoes):
+    w, h = fig.get_size_inches()
+    box = WIDE * SPAN[1] / SPAN[0]
+    ax = fig.add_axes([left / w, .62 / h, WIDE / w, box / h])
+    ax.unit = WIDE / SPAN[0] * 72
+    x0, y0 = centre[0] - SPAN[0] / 2, centre[1] - SPAN[1] / 2
+    viz.draw_world(ax, sim.world, (x0, y0, x0 + SPAN[0], y0 + SPAN[1]))
+    at = (i - first) * SUB + k
+    for s in (s for t, s in wrong.items() if first <= t <= i):
+        ax.add_patch(Rectangle((s.b[0] - .5, s.b[1] - .5), 1, 1, fc=PERSON, alpha=.38, ec="none", zorder=2.8))
+    ax.plot(*paths[:at + 1, :2].T, c=EGO, lw=3, alpha=.4, solid_capstyle="round", zorder=3)
+    viz.draw_frame(ax, sim, sim.log[i], i + k / SUB, {"R1": paths[at]})
+    x, y = paths[at, :2]
+    says = next((text for t, text in vetoes if 0 <= i - t < 7), None)
+    if says:
+        side = min(max(x, x0 + 3.9), x0 + SPAN[0] - 3.9)
+        ax.annotate(says, (x, y + .4), (side, y + 1.7), ha="center", va="center", fontsize=9, weight="bold", color=PAPER, zorder=20,
+                    bbox={"boxstyle": "round,pad=.4", "fc": INK, "ec": "none"}, arrowprops={"arrowstyle": "-", "color": INK, "lw": 1.6})
+    count = sum(first <= t <= i for t in wrong)
+    fig.text(left / w, (.62 + box + .1) / h, title, fontsize=12, weight="bold", color=INK, va="bottom")
+    fig.text(left / w, .33 / h, f"{count}", fontsize=17, weight="bold", color=PERSON if count else INK, va="center")
+    fig.text((left + .36) / w, .33 / h, "steps against the new rule", fontsize=9.5, color=INK, va="center")
+    done = sim.log[i]["robots"]["R1"]["done"] - sim.log[first]["robots"]["R1"]["done"]
+    fig.text((left + WIDE) / w, .33 / h, "job done" if done else "on its way", fontsize=9.5, color=INK, weight="bold" if done else "normal",
+             va="center", ha="right")
+
+
+def gif(seed=GIF_SEED, first=GIF_FIRST, last=GIF_LAST, centre=GIF_CENTRE, every=2):
+    case = "new rule: forbid"
+    sims = [simulate(case, who, seed, last * TICK + 3) for who in ("network", "network + guard")]
+    paths = [_smooth(sim, first, last) for sim in sims]
+    vetoes = [[], [(t, "not allowed: " + sims[1].book.rules[why]["why"]) for t, *_, why in sims[1].planner.log if why == "travel_direction"]]
+    wrong = [_against(sim, case) for sim in sims]
+    height, width, images = WIDE * SPAN[1] / SPAN[0] + 1.5, 2 * WIDE + .5, []
+    for at in range(0, (last - first) * SUB, every):
+        i, k = first + at // SUB, at % SUB
+        fig = plt.figure(figsize=(width, height), dpi=92, facecolor=PAPER)
+        fig.text(.15 / width, 1 - .12 / height, "New rule, added after training: never drive against the lane", fontsize=13, weight="bold", color=INK, va="top")
+        fig.text(1 - .15 / width, 1 - .15 / height, f"{i * TICK + k * TICK / SUB:.0f} s", fontsize=10, color=SOFT, va="top", ha="right")
+        for n, title in enumerate(("Network alone", "Network, rulebook as guard")):
+            _panel(fig, .15 + n * (WIDE + .2), sims[n], paths[n], i, k, first, centre, title, wrong[n], vetoes[n])
+        images.append(viz.render(fig))
+    viz.save(images, HERE / "side_by_side.gif", TICK / SUB * every / 2)
+
+
+if __name__ == "__main__":
+    for name in sys.argv[1:] or ["chart", "gif"]:
+        globals()[name]()

@@ -76,7 +76,7 @@ class Driver:
 
     def __init__(self, propose, guarded=False):
         self.propose, self.guarded = propose, guarded
-        self.log = []                       # (tick, what it wanted, what it did, what stopped it)
+        self.log = []                       # (tick, what it wanted, what it did, the rule that stood in between)
         self._asked, self._moves = (None, None), (None, None)
 
     def __call__(self, sim, r, without=()):
@@ -85,48 +85,53 @@ class Driver:
             return Plan([running], running.t1, running.t1, sim.book.zero)
         if self._asked[0] != (sim, sim.now):
             self._asked = (sim, sim.now), [build(r.cell, r.heading, sim.now, *p) for p in self.propose(sim, r)]
-        wanted = self._asked[1]
-        stay, stopped = build(r.cell, r.heading, sim.now, STAY, PACES[-1]), None
+        wanted, why = self._asked[1], None
+        step = stay = build(r.cell, r.heading, sim.now, STAY, PACES[-1])
         if self.guarded:
-            step = guard(*self._rules(sim, r, without), wanted, sim.now)
-            if step is None:
-                step, stopped = stay, "nothing allowed"
+            con, moves = self._rules(sim, r, without)
+            step = guard(con, moves, wanted, sim.now) or stay
+            if (step.b, step.heading) != (wanted[0].b, wanted[0].heading):
+                why = next((rule for kind, rule in con.broken(wanted[0]) if kind == "forbid"), "nowhere to stop")
+        elif any(c not in sim.world.places for c in wanted[0].cells):
+            why = "floor_only"                          # not obedience: nobody drives through a rack
         else:
             step = wanted[0]
-            if any(c not in sim.world.places for c in step.cells):
-                step, stopped = stay, "wall"            # not a rule: nobody drives through a rack
         if not without:
-            self.log.append((sim.now, wanted[0], step, stopped))
+            self.log.append((sim.now, wanted[0], step, why))
         return Plan([step], step.t1, step.t1, sim.book.zero)
 
     def _rules(self, sim, r, without):
         con = sim.constraints(r, without)
-        key = (r.goal, frozenset(sim.known), con.map_rules())
-        if self._moves[0] != key:
+        if self._moves[0] != (key := map_key(sim, r, con)):
             self._moves = key, Moves(con)
         self._moves[1].con = con
         return con, self._moves[1]
 
 
+def map_key(sim, r, con):
+    """What the map-only part of a step depends on; the same key as in `plan_by_search`."""
+    return r.goal, frozenset(sim.known), frozenset(r.outlook.close[-1]), con.map_rules()
+
+
+def rules(sim, r, without=()):
+    """Driver 1: the search. Same plans as `plan_by_search`, which would redo the whole map whenever something moved;
+    this redoes only the steps near a cell that changed, which makes collecting and evaluating a few times faster."""
+    con = sim.constraints(r, without)
+    key = map_key(sim, r, con)
+    if key not in sim._maps:
+        moves, old = Moves(con), getattr(sim, "_last_map", None)
+        if old and old[0][3] == key[3]:
+            changed = (old[0][1] ^ key[1]) | (old[0][2] ^ key[2]) | {old[0][0], r.goal}
+            near = {(x + i, y + j) for x, y in changed for i in range(-2, 3) for j in range(-2, 3)}
+            moves.cache = {k: v for k, v in old[1].cache.items() if k[0] not in near}
+        sim._maps[key], sim._last_map = cost_to_go(con, r.goal, moves), (key, moves)
+    return plan_by_search(sim, r, without)
+
+
 def expert(sim, r):
     """Proposes the first step of the search. Used for labels, and to test everything here without a network."""
-    _refresh_map(sim, r)
-    plan = plan_by_search(sim, r)
+    plan = rules(sim, r)
     step = next((s for s in plan.steps if s.t0 == sim.now), None) if plan else None
     if step is None:
         return [(STAY, PACES[-1])]
     return [name_of(step, r.heading), (STAY, PACES[-1])]
-
-
-def _refresh_map(sim, r):
-    """Puts into `sim._maps` what `plan_by_search` would compute itself, but redoes only the steps near a cell that
-    changed. Same result (see tests), about six times faster, which matters when collecting data."""
-    con = sim.constraints(r)
-    key = (r.goal, frozenset(sim.known), con.map_rules())
-    if key not in sim._maps:
-        moves, old = Moves(con), getattr(sim, "_last_map", None)
-        if old and old[0][2] == key[2]:
-            changed = (old[0][1] ^ key[1]) | {old[0][0], r.goal}
-            near = {(x + i, y + j) for x, y in changed for i in range(-2, 3) for j in range(-2, 3)}
-            moves.cache = {k: v for k, v in old[1].cache.items() if k[0] not in near}
-        sim._maps[key], sim._last_map = cost_to_go(con, r.goal, moves), (key, moves)

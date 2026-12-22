@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 from collections import Counter
 
+from saplan.rules import Constraints
 from saplan.search import TICK
 from saplan.sim import Simulation, pose
 
@@ -14,11 +15,16 @@ PATIENCE = 20.0      # [s] this long without getting closer to the goal is still
 
 
 class Judged(Simulation):
-    """The simulator, with a book of every rule a started step breaks, given what the robot knew at that moment."""
+    """The simulator, with a book of every rule a started step breaks, given what the robot knew at that moment.
 
-    def __init__(self, *args, reflex=True, **kw):
-        super().__init__(*args, explain=kw.pop("explain", False), **kw)
-        self.broken, self.moments, self.pauses, self.reflex = Counter(), [], 0, reflex
+    `reflex=False` takes away the protective stop that the simulator gives to every driver (`Simulation._paused`).
+    `lines` = {name: (rulebook, rule id)} also counts the steps that this rule in that rulebook speaks against, whether
+    it forbids them, finds them too fast or charges for them, and whether or not the driver was told about it."""
+
+    def __init__(self, *args, reflex=True, lines=None, explain=False, **kw):
+        super().__init__(*args, explain=explain, **kw)
+        self.reflex, self.lines = reflex, lines or {}
+        self.broken, self.against, self.wrong_steps, self.pauses = Counter(), Counter(), 0, 0
 
     def _paused(self, r):
         why = super()._paused(r) if self.reflex else []
@@ -29,9 +35,12 @@ class Judged(Simulation):
         super()._account(r)
         for s in r.steps[:1]:
             if s.t0 == self.now:
-                for kind, rule in self.constraints(r).broken(s):
-                    self.broken[f"{kind} {rule}"] += 1
-                    self.moments.append((self.now, kind, rule))
+                broken = [rule for _, rule in self.constraints(r).broken(s)]
+                self.broken.update(broken)
+                self.wrong_steps += bool(broken)
+                for name, (book, rule) in self.lines.items():
+                    con = Constraints(book, self.world, self.shared, r)
+                    self.against[name] += rule in {i for _, i in con.broken(s)} | {i for i, _ in con.used(s)}
 
 
 def contacts(sim, name="R1"):
@@ -86,4 +95,5 @@ def verdict(sim, name="R1") -> dict:
     touched = contacts(sim, name)
     return {"jobs": sim.robots[0].done, "people touched": sum(k == "person" for _, k, _ in touched),
             "things touched": sum(k == "thing" for _, k, _ in touched), "stuck": no_progress(sim, name),
-            "no_stop": standing_where_not_allowed(sim, name), "pauses": sim.pauses, "broken": dict(sim.broken)}
+            "no_stop": standing_where_not_allowed(sim, name), "protective stops": sim.pauses, "wrong steps": sim.wrong_steps,
+            "broken": dict(sim.broken), "against": dict(sim.against)}

@@ -1,6 +1,7 @@
 """Learns to do what the rules did in the collected data. Then drives itself, asks the rules again, learns again (DAgger).
 
-    python -m learn.train                    everything: collect, train, two more rounds, writes learn/weights.pt
+    python -m learn.train                    everything: collect, train, one more round, writes learn/weights.pt
+    python -m learn.train without_satnav     the same data, but the network does not see how far each cell is from the goal
 """
 from __future__ import annotations
 
@@ -16,7 +17,7 @@ from .drivers import MOVES
 from .model import WEIGHTS, Network
 from .observe import CHANNELS, SCALE
 
-RUNS, EPOCHS, BATCH = (450, 150, 150), (12, 6, 10), 512
+RUNS, EPOCHS, BATCH = (600, 200), (10, 7), 512
 MIRROR_MOVE = torch.tensor([MOVES.index({"left": "right", "right": "left", "slide left": "slide right",
                                          "slide right": "slide left"}.get(m, m)) for m in MOVES])
 MIRROR_CHANNEL = torch.tensor([CHANNELS.index({"lane_left": "lane_right", "lane_right": "lane_left"}.get(c, c)) for c in CHANNELS])
@@ -89,15 +90,18 @@ def main():
     begin, net = time.time(), Network()
     print(f"{sum(p.numel() for p in net.parameters()):,} weights")
     for i, (runs, epochs) in enumerate(zip(RUNS, EPOCHS)):
-        if not (i == 0 and "--reuse" in sys.argv):
-            collect(i, runs)
-        print(f"  collected, {time.time() - begin:.0f} s")
-        net = train(net, range(i + 1), epochs, 2e-3 if i == 0 else 1e-3)
+        collect(i, runs)
+        print(f"  collected, {time.time() - begin:.0f} s", flush=True)
+        net = train(net, range(i + 1), epochs, 1e-3 if i else 2e-3)
         net.save(DATA / f"round{i}.pt")
         print(f"  trained, {time.time() - begin:.0f} s", flush=True)
     net.save(WEIGHTS)
 
 
+def without_satnav():
+    train(Network(without=("closer_to_goal",)), range(len(RUNS)), max(EPOCHS)).save(DATA / "without_satnav.pt")
+
+
 if __name__ == "__main__":
     torch.manual_seed(0)
-    main()
+    without_satnav() if "without_satnav" in sys.argv else main()
