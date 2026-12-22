@@ -16,7 +16,7 @@ from dataclasses import dataclass, field, replace
 
 from .people import Mover, Outlook
 from .rules import Constraints, Rulebook
-from .search import TICK, Plan, Step, cost_to_go, search
+from .search import TICK, Moves, Plan, Step, cost_to_go, search
 from .world import DIRS, World, load_scene
 
 FOREVER = 10 ** 9
@@ -99,6 +99,7 @@ class SharedMap:
 
 class Simulation:
     """`planner(sim, robot, without=())` may be anything that returns a Plan; the default is the search."""
+    moves = Moves               # works out the map-only part of every step; may be replaced by something faster
 
     def __init__(self, scene: dict | str, book: Rulebook | None = None, seed=0, watch: str | None = None, planner=None, explain=True):
         self.scene = scene = load_scene(scene) if isinstance(scene, str) else scene
@@ -307,7 +308,7 @@ def plan_by_search(sim: Simulation, r: Robot, without=()) -> Plan | None:
     if key not in sim._maps:
         if len(sim._maps) > 60:
             sim._maps.clear()
-        sim._maps[key] = cost_to_go(con, r.goal)
+        sim._maps[key] = cost_to_go(con, r.goal, sim.moves(con))
     togo, moves = sim._maps[key]
     if start[:2] not in togo:                  # no way to the goal for now: nowhere is better than anywhere else,
         togo = {(c, h): sim.book.zero for c in sim.world.places for h in DIRS}         # so it ends up where it may wait

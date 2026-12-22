@@ -2,7 +2,8 @@
 # `never` and `at_most` are absolute. `worse_by` is the most a measure may get worse than it is today; the measures
 # are defined in saplan/lab/measure.py and do not depend on any rulebook.
 
-days: {scene: scenes/shared_warehouse.yaml, seconds: 240, number: 40}
+days: {scene: scenes/shared_warehouse.yaml, seconds: 240, number: 32, examined: 10}    # examined: decision by decision
+robots: scenes/fleet_storage.yaml    # `check` also looks here, for the rules between robots
 sure: 95                 # [%] below this the lab says "not decided" instead of guessing
 
 requirements:

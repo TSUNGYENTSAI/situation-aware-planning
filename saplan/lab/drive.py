@@ -9,11 +9,12 @@ from __future__ import annotations
 import copy
 import inspect
 import re
+from dataclasses import replace
 from functools import lru_cache
 
 from ..facts import STATIC
 from ..rules import Constraints
-from ..search import Moves, cost_to_go, duration
+from ..search import Moves, duration
 from ..sim import plan_by_search
 
 
@@ -26,17 +27,16 @@ class Driver:
 
     def __call__(self, sim, robot, without=()):
         mine = sim.book, sim.shared.book, sim._maps
-        sim.book, sim.shared.book, sim._maps = self.book, self.book, self.maps
+        sim.book, sim.shared.book, sim._maps, sim.moves = self.book, self.book, self.maps, self._moves
         try:
-            con = sim.constraints(robot, without)
-            key = robot.goal, frozenset(sim.known), con.map_rules()
-            if key not in self.maps:
-                if len(self.maps) > 60:
-                    self.maps.clear()
-                self.maps[key] = cost_to_go(con, robot.goal, layered_moves(con, robot.goal, self.tables))
             return plan_by_search(sim, robot, without)
         finally:
             sim.book, sim.shared.book, sim._maps = mine
+            del sim.moves
+
+    def _moves(self, con):
+        plain = all(_asks(fact) == "nothing" for _, fact in con._limit + con._cost)
+        return QuickMoves(con, self.tables) if plain else Moves(con)
 
     def take_over(self, sim):
         """A copy of the whole situation, dice included, with this rulebook at the wheel from now on."""
@@ -50,10 +50,14 @@ class Driver:
 
 
 def _map_part(book):
-    return [r for r in book.data["rules"] if r["where"] in STATIC], book["levels"], book["speed"]
+    """Everything a cost-to-go depends on."""
+    return [r for r in book.data["rules"] if r["where"] in STATIC or "limit" in r], book["levels"], book["speed"]
 
 
 # ---- the same map-only moves as the engine's, worked out once instead of again for every box that turns up ----------
+
+LATER = 10 ** 9                 # a tick at which everybody who is moving now has gone
+
 
 @lru_cache(None)
 def _asks(fact):
@@ -62,27 +66,37 @@ def _asks(fact):
     return "nothing" if not used else "goal" if used == {"goal"} else "more"
 
 
-def layered_moves(con, goal, tables):
-    """The map-only forbids that ask about the robot are laid over a table of everything else."""
-    if any(_asks(fact) != "nothing" for _, fact in con._limit + con._cost):
-        return Moves(con)
-    goal_rules, more_rules = ([(rule["id"], fact) for rule, fact in con._forbid if _asks(fact) == want] for want in ("goal", "more"))
-    general = Moves(Constraints(con.book, con.world, con.shared, con.me, (*con._without, *(i for i, _ in goal_rules + more_rules))))
-    general.cache = tables.setdefault(con.map_rules(), {})
-    for_goal = Without(con, general, goal_rules)
-    for_goal.cache = tables.setdefault((con.map_rules(), goal), {})
-    return Without(con, for_goal, more_rules)
+class QuickMoves(Moves):
+    """A table of what never changes for this goal; on top of it, per map, only what depends on the things that lie and
+    the people who stand around."""
 
-
-class Without(Moves):
-    """`moves`, minus those a few more rules forbid."""
-
-    def __init__(self, con, moves, rules):
+    def __init__(self, con, tables):
         super().__init__(con)
-        self.moves, self.facts = moves, [fact for _, fact in rules]
+        alone = copy.copy(con.me)
+        alone.outlook = None                                # the same robot, seeing nobody
+        self.passing = tuple(rule["id"] for rule, fact in con._forbid if _asks(fact) == "more")
+        self.usual = Moves(Constraints(con.book, con.world, con.shared, alone, (*con._without, *self.passing)))
+        self.usual.cache = tables.setdefault((con.map_rules(), con.me.goal), {})
+        self.later = tables.setdefault((con.map_rules(), con.me.goal, "later"), {})
+        self.forbid = [fact for rule, fact in con._forbid if rule["id"] in self.passing]
+        self.people = con._limit_now if con.me.outlook and con.me.outlook.close[-1] else ()
 
     def __call__(self, a, h):
         if (a, h) not in self.cache:
-            self.cache[a, h] = [move for move in self.moves(a, h)
-                                if not any([fact(self.con.world, self.con.me, move[0]) for fact in self.facts])]
+            con, moves = self.con, self.usual(a, h)
+            if self.people:
+                if (a, h) not in self.later:                # the same steps, at a time when everybody who moves has gone
+                    self.later[a, h] = [replace(s, t0=LATER, t1=LATER) for s, _, _ in moves]
+                moves = [self._slowed(move, con._slowest(self.people, con.shared, late, move[0].limit))
+                         for move, late in zip(moves, self.later[a, h])]
+            for fact in self.forbid:
+                moves = [move for move in moves if not fact(con.world, con.me, move[0])]
+            self.cache[a, h] = moves
         return self.cache[a, h]
+
+    def _slowed(self, move, limit):
+        s, price, metres = move
+        if limit == s.limit:
+            return move
+        s = replace(s, limit=limit, t1=duration(metres, limit, s.turned))
+        return s, self.con.price(s), metres

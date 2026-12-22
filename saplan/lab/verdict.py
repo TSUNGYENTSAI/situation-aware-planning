@@ -67,7 +67,7 @@ def judge(sample: Sample, requirement: dict, sure=95) -> Finding:
     total = max if measure == "longest_wait" else sum
     old, new, limit = total(a), total(b), requirement.get("at_most", 0)
     if new <= limit:
-        note = f"none in {sample.hours:.1f} h, which rules out more than {3 / sample.hours:.1f} per hour" if limit == 0 else ""
+        note = f"none in {sample.hours:.1f} h, which rules out more than {3 / sample.hours:.1f} per hour" if limit == 0 else f"the worst in {sample.hours:.1f} h"
         return Finding(measure, say, "met", old, new, None, note)
     days = int((b > limit).sum())
     return Finding(measure, say, "old" if old >= new else "broken", old, new, None, f"seen on {days} of {sample.n} days")
@@ -77,23 +77,32 @@ def _round(days):
     return int(np.ceil(days / 10) * 10)
 
 
-def decide(findings, aim, differed, sure=95):
+def decide(findings, aim, changed, sure=95):
     """(verdict, reason). `aim`: a Finding about what was asked for, or None."""
     broken, unsure = ([f for f in findings if f.status == s] for s in ("broken", "unsure"))
-    if not differed:
+    if not changed:
         return "no effect", "Not one decision came out differently."
     if broken:
-        return "reject", " ".join(_because(f) for f in broken)
+        return "reject", ("It does what was asked for, but " if aim and aim.status == "met" else "With the change, ") + _and([price(f) for f in broken]) + "."
     if unsure:
-        return "not decided", "These days do not settle it: " + "; ".join(f.say[0].lower() + f.say[1:] for f in unsure) + "?"
+        good = "It does what was asked for, but" if aim and aim.status == "met" else "It is not clear that it does what was asked for, and" if aim else "So far"
+        return "not decided", f"{good} these days do not settle whether {_and([price(f) for f in unsure])}."
     if aim and aim.status != "met":
         return "not decided", "It breaks nothing, but it is not shown to do what was asked for."
     return "accept", "It does what was asked for and breaks nothing on the list." if aim else "It breaks nothing on the list."
 
 
-def _because(f):
+def price(f):
+    """What a finding costs, in words."""
     name, unit, _, digits = MEASURES[f.measure]
-    return f"{name[0].upper() + name[1:]}: {f.today:.{digits}f} today, {f.proposed:.{digits}f} with the change{' ' + unit if unit else ''}."
+    if f.measure == "jobs":
+        change = 100 * (f.proposed / f.today - 1)
+        return f"the robot gets {abs(change):.0f} % {'less' if change < 0 else 'more'} done"
+    return f"{name} goes from {f.today:.{digits}f} to {f.proposed:.{digits}f}{' ' + unit if unit else ''}"
+
+
+def _and(items):
+    return " and ".join(items) if len(items) < 3 else ", ".join(items[:-1]) + " and " + items[-1]
 
 
 def judge_aim(sample: Sample, aim: dict | None, sure=95) -> Finding | None:

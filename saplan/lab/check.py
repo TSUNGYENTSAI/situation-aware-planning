@@ -15,7 +15,7 @@ from ..search import TICK, cost_to_go
 from ..sim import Simulation
 from ..world import DIRS, World
 from .days import DIFFERENT, apart
-from .drive import Driver, layered_moves
+from .drive import Driver, QuickMoves
 
 KINDS = {"forbid": (facts.STATIC, facts.MOVING), "limit": (facts.STATIC, facts.MOVING), "cost": (facts.STATIC, facts.MOVING),
          "no_stop": (facts.PLACE,)}
@@ -56,7 +56,7 @@ class _Anyone:
 def _reached_from(book, world, goal, tables, without=()):
     """The stations from which the robot can get to `goal`. None at all if it may not stand there when it arrives."""
     con = Constraints(book, world, None, _Anyone(goal), without)
-    togo, moves = cost_to_go(con, goal, layered_moves(con, goal, tables))
+    togo, moves = cost_to_go(con, goal, QuickMoves(con, tables))
     arrivals = {s.heading for cell, h in togo for s, _, _ in moves(cell, h) if s.b == goal and s.a != goal}
     may_stand = any(book.may_stop(world, goal, h, without) for h in arrivals)
     return {name for name, cell in world.stations.items() if may_stand and any((cell, h) in togo for h in DIRS)}

@@ -15,6 +15,7 @@ from ..world import World
 from . import floor
 from .days import FUTURE, NOTABLE, SIDES
 from .measure import MEASURES
+from .verdict import price
 
 LIGHT = {"page": "#f7f6f3", "card": viz.PAPER, "ink": viz.INK, "soft": "#5f5e5a", "faint": "#8f8f89", "line": "#dddcd6",
          "tint": "#e6f0fc", "old": viz.OTHER, "new": viz.EGO, "good": "#2b7a4b", "bad": "#c22f30", "warn": "#b0560f",
@@ -48,9 +49,12 @@ def page(study) -> str:
         parts += [_needs(study), _moments(study, world), _numbers(study)]
     parts += [_checks(study, world), _foot(study)]
     films = [[_only_near(film[side], box) for side in SIDES] for box, film in _boxes(study, world)] if driven else []
-    fill = {"title": escape(study["change"].title), "body": "\n".join(p for p in parts if p),
-            "light": _vars(LIGHT), "dark": _vars(DARK),
-            "data": json.dumps({"films": films, "height": world.size[1]}, separators=(",", ":")).replace("</", "<\\/")}
+    return _html(study["change"].title, "A proposed change to the robot's rulebook", parts, {"films": films, "height": world.size[1]})
+
+
+def _html(title, kicker, parts, data):
+    fill = {"title": escape(title), "kicker": escape(kicker), "body": "\n".join(p for p in parts if p), "light": _vars(LIGHT), "dark": _vars(DARK),
+            "data": json.dumps(data, separators=(",", ":")).replace("</", "<\\/")}
     html = Path(__file__).with_name("report.html").read_text()
     return re.sub(r"\{\{(\w+)\}\}", lambda m: fill[m[1]], html)
 
@@ -128,18 +132,18 @@ def _marked(line, other):
 def kind(rule) -> str:
     words = []
     if rule.get("forbid"):
-        words.append("never")
+        words.append("no driving")
     if "limit" in rule:
         words.append("at most the speed of the zone" if rule["limit"] == "zone" else f"at most {rule['limit']} m/s")
     if "cost" in rule:
         words.append(f"costs {rule['cost']} ({rule['level']})")
     if rule.get("no_stop"):
-        words.append("pass, but do not stop")
+        words.append("no stopping")
     return ", ".join(words)
 
 
 def say(rule) -> str:
-    return f"{rule['why']}: {kind(rule)}, wherever “{rule['where'].replace('_', ' ')}” is true"
+    return f"{kind(rule)} where “{rule['where'].replace('_', ' ')}” is true"
 
 
 def _facts(study):
@@ -160,19 +164,27 @@ def _needs(study):
     if aim:
         tone, word = {"met": ("good", "done"), "broken": ("bad", "not done"), "unsure": ("warn", "not sure")}[aim.status]
         rows.append(_need(aim, tone, word, "Asked for: " + aim.say, ' class="asked"'))
-    rows += [_need(f, *STATE[f.status], f.say) for f in study["findings"]]
+    order = ("broken", "unsure", "old", "met")
+    rows += [_need(f, *STATE[f.status], f.say) for f in sorted(study["findings"], key=lambda f: order.index(f.status))]
     return (f'<h2>Does it keep what we require?</h2><div class="card"><table class="needs"><thead><tr><th></th><th>Requirement</th><th class="n">Today</th>'
             f'<th class="n">With the change</th><th>How sure</th></tr></thead>{"".join(rows)}</table></div>'
-            f'<p class="soft small" style="margin-top:8px">Both rulebooks drove the same {n} random days. The percentage says in how many of 4,000 '
-            f'other draws of these days the requirement would hold as well; {study["wanted"]["sure"]} % is needed. No number of days can prove “never”.</p>')
+            f'<p class="soft small" style="margin-top:8px">Both rulebooks drove the same {n} random days. “How sure” is the share of 4,000 '
+            f'other draws of these days that would say the same; {study["wanted"]["sure"]} % is needed. No number of days can prove a “never”.</p>')
 
 
 def _need(f, tone, word, text, css=""):
     unit, digits = MEASURES[f.measure][1], MEASURES[f.measure][3]
-    share = "" if f.sure is None else f"<b>{_percent(f.sure)}</b>"
-    note = " ".join(x for x in (share, escape(f.note)) if x)
+    note = escape(_how_sure(f)) if f.sure is None or f.status == "unsure" else f"<b>{_how_sure(f)}</b>"
     return (f'<tr{css}><td><span class="state">{icon(tone)}{word}</span></td><td>{escape(text)}</td><td class="n" data-label="today">{f.today:.{digits}f}</td>'
-            f'<td class="n" data-label="with it">{f.proposed:.{digits}f} <span class="soft small">{unit}</span></td><td class="sure">{note}</td></tr>')
+            f'<td class="n" data-label="with it">{f.proposed:.{digits}f} <span class="soft small">{unit}</span></td><td class="sure" data-label="{'how sure' if f.sure is not None else ''}">{note}</td></tr>')
+
+
+def _how_sure(f):
+    if f.sure is None:
+        return f.note
+    if f.status == "unsure":
+        return f"kept in {_percent(f.sure)}" + (f"; {f.note}" if f.note else "")
+    return _percent(1 - f.sure if f.status == "broken" else f.sure)
 
 
 def _percent(share):
@@ -190,19 +202,26 @@ def _moments(study, world):
     share = study["differed"] / study["asked"]
     bar = "".join(f'<i class="{c}" style="flex:{v}"></i>' for c, v in (("behind", behind), ("same", same), ("ahead", ahead)) if v)
     legend = "".join(f'<li><i class="{c}"></i>{v} × {t}</li>' for c, v, t in (
-        ("behind", behind, "further behind with the change"), ("same", same, "no difference in the end"), ("ahead", ahead, "further ahead with the change")))
-    text = (f'<h2>Where they choose differently</h2><p>In every situation both rulebooks were asked what to do. They disagreed in {study["differed"]:,} of '
+        ("behind", behind, "further behind with the change"), ("same", same, "within a metre of each other"), ("ahead", ahead, "further ahead with the change")))
+    text = (f'<h2>Where they choose differently</h2><p>On {min(study["sample"].n, study["wanted"]["days"]["examined"])} of the days both rulebooks were asked in every situation what they would do. They disagreed in {study["differed"]:,} of '
             f'{study["asked"]:,} decisions ({_percent(share)}), at {len(study["moments"])} separate moments. For {len(followed)} of these the world was copied '
             f'and both were allowed to drive on for half a minute:</p><div class="split">{bar}</div><ul class="legend">{legend}</ul>')
     cards = [_card(n, name, m, film, box, study, world) for n, ((name, m, film), (box, _)) in enumerate(zip(study["cards"], _boxes(study, world)))]
+    text += (f'<p style="margin-top:22px">{_number(len(cards))} of them, found automatically. Both sides start from the same second of the same day. '
+             f'The highlighted rules shape the plan at that moment: without them it would be a different one.</p>')
     return text + _keys(world) + "".join(cards) + f'<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="floor">{floor.svg(world)}</g></defs></svg>'
+
+
+def _number(n):
+    return ("No", "One", "Two", "Three")[n]
 
 
 def _keys(world):
     robot = '<svg viewBox="0 0 26 14"><path d="M8 7H25" stroke="var(--{0})" stroke-width="3" stroke-linecap="round" stroke-dasharray="7 4.5 .1 4"/><circle cx="7" cy="7" r="6" fill="var(--{0})"/></svg>'
     dot = '<svg viewBox="0 0 26 14"><circle cx="13" cy="7" r="5.5" fill="var(--{})"/></svg>'
     square = '<svg viewBox="0 0 26 14"><rect x="7" y="1.5" width="11" height="11" rx="1.5" fill="var(--{})"/></svg>'
-    items = ((robot.format("old"), "robot today: line reserved, dots expected"), (robot.format("new"), "robot with the change"), (dot.format("person"), "person"),
+    ghost = '<svg viewBox="0 0 26 14"><circle cx="13" cy="7" r="5.3" fill="none" stroke="var(--soft)" stroke-width="1.6" stroke-dasharray="2.6 2"/></svg>'
+    items = ((robot.format("old"), "robot today: line reserved, dots expected"), (robot.format("new"), "robot with the change"), (ghost, "where the other one is"), (dot.format("person"), "person"),
              (square.format("truck"), "forklift"), (square.format("thing"), "thing on the floor"), (square.format("walk"), "walkway"), (square.format("narrow"), "one-lane aisle"))
     return '<ul class="legend keys small">' + "".join(f"<li>{s}{t}</li>" for s, t in items) + "</ul>"
 
@@ -235,13 +254,13 @@ def _card(n, name, m, film, box, study, world):
         rules = "".join(f'<li data-rule="{r["id"]}"{" class=changed" if r["id"] in study["change"].ids else ""}><span>{escape(r["why"])}</span>'
                         f'<span class="kind">{escape(kind(r))}</span></li>' for r in book.rules.values() if r["id"] in active)
         sides.append(f'<div class="side {side}"><h4>{title}</h4><p>{escape(told(film, side))}</p><svg class="map" viewBox="{view}" role="img" '
-                     f'aria-label="{title}: {escape(told(film, side), True)}"><use href="#floor"/><g class="live"></g></svg><ul class="rules">{rules}</ul></div>')
+                     f'aria-label="{title}: {escape(told(film, side), True)}"><use href="#floor"/><g class="live"></g></svg><ul class="rules" data-title="{title}">{rules}</ul></div>')
     last = len(film["today"]["robot"]) - 1
     minutes = f"{int(m.t * TICK // 60)}:{m.t * TICK % 60:04.1f}"
     return (f'<section class="card moment"><span class="soft small where">day {m.seed + 1}, {minutes}</span><h3>{CARD[name]}</h3><p>{escape(effect(m))}</p>'
             f'<div class="pair">{"".join(sides)}</div><div class="play"><button type="button">Play</button>'
             f'<input type="range" min="0" max="{last}" step="any" value="0" aria-label="Seconds after the decision"><output>0.0 s later</output></div>'
-            f'<p class="soft small" style="margin:8px 0 0">Highlighted rules shape the plan at that moment: without them it would be a different one.</p></section>')
+            f'</section>')
 
 
 def effect(m) -> str:
@@ -275,7 +294,7 @@ def told(film, side) -> str:
     elif starts >= 1:
         out = f"Stands still for {starts:.1f} s, then drives on"
     else:
-        out = f"Drives on at about {first:.1f} m/s" + (f", later stands still for {sum_up['waiting']:.1f} s" if sum_up["waiting"] >= 1.5 else "")
+        out = (f"Drives on at about {first:.1f} m/s" if first >= .35 else "Hardly moves at first") + (f", later stands still for {sum_up['waiting']:.1f} s" if sum_up["waiting"] >= 1.5 else "")
     other = [p[:2] for p in film[SIDES[side == SIDES[0]]]["robot"]]
     if side == SIDES[1] and max(min(math.dist(p, q) for q in other) for p in path) > 1.6 and starts is not None:
         out += ", and takes a different way"
@@ -303,7 +322,7 @@ def _numbers(study):
                     f'<td class="n" data-label="with it">{b.mean():.{digits}f}</td><td>{_strip(a, b, sign, margin, digits)}</td>'
                     f'<td class="n sure">{_signed(mean, digits)}<br>{_signed(low, digits)} to {_signed(high, digits)}</td></tr>')
     return (f'<h2>What changed, day by day</h2><p class="soft">Each dot is one day: how much better (right) or worse (left) it went with the change. The bar is the '
-            f'average and how far it could be off. The red area is further than the requirements allow.</p><div class="card"><table class="numbers"><thead><tr><th>Average per day</th>'
+            f'average and how far it could be off. The red area is further than the requirements allow.</p><div class="card"><table class="numbers"><thead><tr><th>Measure</th>'
             f'<th class="n">Today</th><th class="n">With it</th><th><span class="ends"><span>← worse</span><span>better →</span></span></th><th class="n">Difference</th></tr></thead>{"".join(rows)}</table></div>')
 
 
@@ -380,7 +399,67 @@ def text(study) -> str:
     change = study["change"]
     out = [change.title, f'  "{change.request}"', *(f"  {s} {line.strip()}" for s, line in change.diff() if s != " "), "",
            f"{VERDICT[study['verdict']][2].upper()}. {why(study)}"]
-    for f in [study.get("aim")] * bool(study.get("aim")) + study.get("findings", []):
-        digits, unit = MEASURES[f.measure][3], MEASURES[f.measure][1]
-        out.append(f"  {STATE[f.status][1]:9s} {f.say:62s} {f.today:7.{digits}f} -> {f.proposed:7.{digits}f} {unit:14s} {_percent(f.sure) if f.sure is not None else f.note}")
+    aim = study.get("aim")
+    rows = [(aim, "done" if aim.status == "met" else "not done" if aim.status == "broken" else "not sure", "Asked for: " + aim.say)] if aim else []
+    for f, state, say in rows + [(f, STATE[f.status][1], f.say) for f in study.get("findings", [])]:
+        _, unit, _, digits = MEASURES[f.measure]
+        out.append(f"  {state:9s} {say:62s} {f.today:7.{digits}f} -> {f.proposed:7.{digits}f} {unit:14s} {_how_sure(f)}".rstrip())
+    return "\n".join(out)
+
+
+# ---- the rulebook on its own -----------------------------------------------------------------------------------------
+
+def _weight(survey, i):
+    """(tone, words): what the lab can say about one rule."""
+    book, shapes, among = survey["book"], survey["shapes"].get(i), survey["among"].get(i)
+    if shapes is None:
+        return "good", "the engine itself needs it"
+    if survey["without"]:
+        broken = [f for f in survey["without"][i] if f.status == "broken"]
+        unsure = [f for f in survey["without"][i] if f.status == "unsure"]
+        if broken:
+            return "good", "load-bearing: " + _list([_loss(f) for f in broken])
+        if unsure:
+            return "warn", "perhaps: without it, " + _list([_loss(f) for f in unsure])
+        if shapes or not among:
+            return "soft", "nothing on the list breaks without it" if shapes else "never mattered on these days"
+    if not shapes and among:
+        return "good", f"only matters between robots: {_percent(among)} of decisions in {Path(survey['wanted']['robots']).stem.replace('_', ' ')}"
+    return ("good", "shapes what it does") if shapes else ("warn", "never mattered on these days")
+
+
+def _loss(f):
+    name, _, _, digits = MEASURES[f.measure]
+    return price(f).replace("the robot gets", "gets") if f.measure == "jobs" else f"{name} {f.today:.{digits}f} → {f.proposed:.{digits}f}"
+
+
+def rulebook_page(survey) -> str:
+    world, book = World(survey["scene"]), survey["book"]
+    items = [("bad", w) for w in survey["wrong"]] or [("good", "Every fact, level and tie-breaker that is named exists.")]
+    items += [("bad", f"{name} cannot be served, because of {_list(rules) or 'several rules at once'}.") for name, rules in survey["lost"].items()] or \
+        ([] if survey["wrong"] else [("good", f"All {len(world.stations)} stations can be reached and left, and the robot may stand there.")])
+    parts = [f'<h1>Is the rulebook in order?</h1><ul class="checks">{"".join(f"<li>{icon(t)}{escape(x)}</li>" for t, x in items)}</ul>']
+    if "shapes" in survey:
+        top, rows = max(survey["shapes"].values()) or 1, []
+        for i, rule in book.rules.items():
+            tone, words = _weight(survey, i)
+            share = survey["shapes"].get(i)
+            bar = "" if share is None else f'<div class="share"><i style="width:{70 * share / top:.1f}%"></i><span>{_percent(share) if share else "0 %"}</span></div>'
+            rows.append(f'<tr><td>{escape(rule["why"])}<br><span class="soft small">{i}: {escape(kind(rule))}</span></td><td>{bar}</td>'
+                        f'<td><span class="state plain">{icon(tone)}<span>{escape(words)}</span></span></td></tr>')
+        how = (f"“Without it”: {survey['days']} random days ({survey['hours']:.1f} h) were driven once more with this one rule left out, and judged by the "
+               f"requirements in proposals/requirements.yaml." if survey["without"] else "")
+        parts.append(f'<h2>Which rules matter?</h2><p>At {survey["asked"]:,} moments the robot was asked what it would do without each rule. A rule matters '
+                     f'where the answer leads somewhere else, by half a metre or more. {how}</p><div class="card"><table class="weights"><thead><tr><th>Rule</th>'
+                     f'<th>Decisions it changes</th><th>{"Without it" if survey["without"] else "What that means"}</th></tr></thead>{"".join(rows)}</table></div>')
+    parts.append(f'<footer class="soft small"><p>{survey["seconds"]:.0f} s of computing.</p></footer>')
+    return _html("Is the rulebook in order?", "The robot's rulebook, as it is today", parts, {"films": [], "height": 0})
+
+
+def rulebook_text(survey) -> str:
+    out = [*survey["wrong"], *(f"{name} cannot be served, because of {_list(rules)}" for name, rules in survey["lost"].items())] or \
+        ["Every fact exists and every station can be served."]
+    for i in survey["book"].rules if "shapes" in survey else ():
+        share = survey["shapes"].get(i)
+        out.append(f"  {i:22s} {'' if share is None else f'{share:.0%}':>5s}  {_weight(survey, i)[1]}")
     return "\n".join(out)

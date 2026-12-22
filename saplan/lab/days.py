@@ -19,7 +19,7 @@ FUTURE = round(30 / TICK)       # how long both futures are followed
 DIFFERENT = 0.5                 # [m] two plans that never lead further apart than this are the same choice
 SAME = round(4 / TICK)          # disagreeing again within this time is still the same moment
 SAVE = round(10 / TICK)         # a copy of the world is put aside this often, to get back to a moment quickly
-MOST = 2                        # moments per day and driver whose two futures are driven
+MOST = 3                        # moments per day and driver whose two futures are driven
 SIDES = "today", "proposed"
 
 # how much of each counts as worth mentioning; brings unlike things on one scale for ranking
@@ -30,10 +30,11 @@ NOTABLE = {"contact": .2, "bump": .2, "late": 1, "brisk_close": 1, "close": 3, "
 @dataclass
 class Moment:
     seed: int
-    t: int                      # tick
+    t: int                      # tick at which the two plans led furthest apart
     driving: str                # which rulebook had brought the robot here
-    lasted: int = 1             # ticks until they agreed again
-    apart: float = 0.0          # [m] how far apart the two plans lead
+    apart: float                # [m] how far apart that was
+    first: int = 0              # ticks from the first to the last disagreement
+    last: int = 0
     change: dict = field(default_factory=dict)      # measure -> proposed minus today over the next half minute
 
     def harm(self, measure=None):
@@ -63,31 +64,35 @@ def outcome(rows):
             "metres": rows[-1]["metres"] - rows[0]["metres"]}
 
 
-def day(scene, seed, ticks, driver, driving, futures=True):
-    """One day with `driving` at the wheel. Returns its numbers and the moments at which the other would differ."""
+def day(scene, seed, ticks, driver, driving, ask=True):
+    """One day with `driving` at the wheel. Returns its numbers and, if asked, the moments at which the other would differ."""
     me, other = driver[driving], driver[SIDES[driving == SIDES[0]]]
-    moments, asked, saved = [], [0], []
+    moments, asked, differed, saved = [], [0], [0], []
 
     def planner(sim, robot, without=()):
         plan = me(sim, robot, without)
+        if not ask:
+            return plan
         gap = apart(robot, plan, other(sim, robot, without), sim.now)
         asked[0] += 1
         if gap >= DIFFERENT:
-            if moments and sim.now - moments[-1].t - moments[-1].lasted < SAME:
-                last = moments[-1]
-                last.lasted, last.apart = sim.now - last.t + 1, max(last.apart, gap)
-            else:
-                moments.append(Moment(seed, sim.now, driving, apart=gap))
+            differed[0] += 1
+            if not moments or sim.now - moments[-1].last > SAME:
+                moments.append(Moment(seed, sim.now, driving, gap, sim.now, sim.now))
+            m = moments[-1]
+            m.last = sim.now
+            if gap > m.apart:
+                m.t, m.apart = sim.now, gap
         return plan
 
     sim = Simulation(scene, me.book, seed, planner=planner, explain=False)
     record = Recorder(sim)
     for t in range(ticks):
-        if futures and t % SAVE == 0:
+        if ask and t % SAVE == 0:
             saved.append(me.take_over(sim))
         record.step()
     fit = [m for m in moments if m.t + FUTURE <= ticks]
-    for m in sorted(fit, key=lambda m: -m.apart)[:MOST] if futures else ():
+    for m in sorted(fit, key=lambda m: -m.apart)[:MOST]:
         there = me.take_over(saved[m.t // SAVE])
         while there.now < m.t:
             there.step()
@@ -95,7 +100,7 @@ def day(scene, seed, ticks, driver, driving, futures=True):
         theirs = outcome(Recorder(other.take_over(there)).run(FUTURE).rows)
         new, old = (theirs, mine) if driving == SIDES[0] else (mine, theirs)
         m.change = {k: new[k] - old[k] for k in new}
-    return {"seed": seed, "driving": driving, "asked": asked[0], "differed": sum(m.lasted for m in moments),
+    return {"seed": seed, "driving": driving, "asked": asked[0], "differed": differed[0],
             **summary(record.rows), "moments": moments}
 
 
