@@ -20,9 +20,10 @@ from .evaluate import DRIVERS, RESULTS, simulate, spread
 from .judge import Judged
 
 HERE, GREY = Path(__file__).parent, "#b9b7ae"
-PANELS = (("new rule: forbid", "travel_direction\n  cost: 4  >  forbid: true", "Never drive against the lane"),
-          ("new rule: limit", "slow_near_people\n  limit: 0.6  >  limit: 0.4", "Slower near people"),
-          ("new rule: price", "travel_direction\n  level: efficiency  >  courtesy", "Rather go round than borrow a lane"))
+PANELS = (("new rule: forbid", "travel_direction\n  cost: 4  >  forbid: true", "Never drive against the lane", "The guard follows at once."),
+          ("new rule: limit", "slow_near_people\n  limit: 0.6  >  limit: 0.4", "Slower near people", "The guard follows at once."),
+          ("new rule: price", "travel_direction\n  level: efficiency  >  courtesy", "Rather go round than borrow a lane",
+           "The guard does not: a price is not a no."))
 
 
 def chart():
@@ -45,22 +46,24 @@ def chart():
         ax.spines["bottom"].set_visible(False)
         return top
 
-    fig, axes = plt.subplots(2, 3, figsize=(10, 5.1), dpi=160, facecolor=PAPER, gridspec_kw={
-        "left": .145, "right": .985, "top": .70, "bottom": .055, "wspace": .12, "hspace": .42})
+    fig, axes = plt.subplots(2, 3, figsize=(10, 5.3), dpi=160, facecolor=PAPER, gridspec_kw={
+        "left": .145, "right": .985, "top": .69, "bottom": .055, "wspace": .12, "hspace": .42})
     for (value, title, fmt), line in zip(((lambda r, case: r["against"].get(case, 0), "Steps against the new line, per run", "{:.1f}"),
                                           (lambda r, case: r["jobs"], "Jobs done, per run", "{:.1f}")), axes):
         tops = [bars(ax, case, value, fmt) for ax, (case, *_) in zip(line, PANELS)]
-        for ax in line:
-            ax.set_xlim(0, max(tops) * 1.2)
+        for ax, top in zip(line, tops):
+            ax.set_xlim(0, top * 1.22)
+            ax.locator_params(axis="x", nbins=5, integer=True)
             ax.set_title(title, fontsize=8.8, loc="left", color=INK, weight="bold", pad=5)
         line[0].set_yticklabels(DRIVERS, fontsize=9, color=INK)
-    for ax, (_, code, says) in zip(axes[0], PANELS):
-        ax.text(0, 1.62, says, transform=ax.transAxes, fontsize=10.5, weight="bold", color=INK)
-        ax.text(0, 1.25, code.replace(">", "\N{RIGHTWARDS ARROW}"), transform=ax.transAxes, fontsize=8, family=["Menlo", "DejaVu Sans Mono"],
+    for ax, (_, code, says, verdict) in zip(axes[0], PANELS):
+        ax.text(0, 1.66, says, transform=ax.transAxes, fontsize=10.5, weight="bold", color=INK)
+        ax.text(0, 1.53, verdict, transform=ax.transAxes, fontsize=9.5, color=INK)
+        ax.text(0, 1.22, code.replace(">", "\N{RIGHTWARDS ARROW}"), transform=ax.transAxes, fontsize=8, family=["Menlo", "DejaVu Sans Mono"],
                 color=SOFT, linespacing=1.3)
     fig.text(.012, .945, "One line of the rulebook is changed after training. Who follows?", fontsize=13, weight="bold", color=INK)
-    fig.text(.985, .95, f"{seeds} unseen runs of 4 minutes each; line: 95 % range of the mean", fontsize=8, color=SOFT, ha="right")
-    for x, color, text in ((.73, GREY, "old line"), (.83, EGO, "new line")):
+    fig.text(.985, .95, f"mean of {seeds} unseen runs of 4 minutes, with its 95 % range", fontsize=8, color=SOFT, ha="right")
+    for x, color, text in ((.655, GREY, "driving by the old line"), (.825, EGO, "driving by the new line")):
         fig.patches.append(Rectangle((x, .903), .012, .02, transform=fig.transFigure, fc=color))
         fig.text(x + .017, .913, text, fontsize=8.5, color=INK, va="center")
     fig.savefig(HERE / "new_rule.png")
@@ -100,8 +103,7 @@ def detour(seconds=60):
 
 
 TITLES = {"rules": "Rules (search)", "network": "Network alone", "network + guard": "Network, rulebook as guard"}
-GIF_SEED, GIF_FIRST, GIF_LAST, GIF_CENTRE = 0, 0, 60, (20, 12)
-SUB, SPAN, WIDE = 4, (17.0, 12.5), 4.9        # pictures per tick, metres shown, inches per panel
+SUB, SPAN, WIDE = 4, (23.6, 18.8), 5.0        # pictures per tick, metres shown, inches per panel
 
 
 def _smooth(sim, first, last):
@@ -133,8 +135,8 @@ def _panel(fig, left, sim, paths, i, k, first, centre, title, wrong, vetoes):
     x, y = paths[at, :2]
     says = next((text for t, text in vetoes if 0 <= i - t < 7), None)
     if says:
-        side = min(max(x, x0 + 3.9), x0 + SPAN[0] - 3.9)
-        ax.annotate(says, (x, y + .4), (side, y + 1.7), ha="center", va="center", fontsize=9, weight="bold", color=PAPER, zorder=20,
+        side = min(max(x, x0 + 4.8), x0 + SPAN[0] - 4.8)
+        ax.annotate(says, (x, y - .4), (side, y - 1.7), ha="center", va="center", fontsize=9, weight="bold", color=PAPER, zorder=20,
                     bbox={"boxstyle": "round,pad=.4", "fc": INK, "ec": "none"}, arrowprops={"arrowstyle": "-", "color": INK, "lw": 1.6})
     count = sum(first <= t <= i for t in wrong)
     fig.text(left / w, (.62 + box + .1) / h, title, fontsize=12, weight="bold", color=INK, va="bottom")
@@ -145,7 +147,7 @@ def _panel(fig, left, sim, paths, i, k, first, centre, title, wrong, vetoes):
              va="center", ha="right")
 
 
-def gif(seed=GIF_SEED, first=GIF_FIRST, last=GIF_LAST, centre=GIF_CENTRE, every=2):
+def gif(seed=574, first=50, last=190, centre=(22.6, 14.0), every=2):
     case = "new rule: forbid"
     sims = [simulate(case, who, seed, last * TICK + 3) for who in ("network", "network + guard")]
     paths = [_smooth(sim, first, last) for sim in sims]
@@ -154,13 +156,13 @@ def gif(seed=GIF_SEED, first=GIF_FIRST, last=GIF_LAST, centre=GIF_CENTRE, every=
     height, width, images = WIDE * SPAN[1] / SPAN[0] + 1.5, 2 * WIDE + .5, []
     for at in range(0, (last - first) * SUB, every):
         i, k = first + at // SUB, at % SUB
-        fig = plt.figure(figsize=(width, height), dpi=92, facecolor=PAPER)
+        fig = plt.figure(figsize=(width, height), dpi=86, facecolor=PAPER)
         fig.text(.15 / width, 1 - .12 / height, "New rule, added after training: never drive against the lane", fontsize=13, weight="bold", color=INK, va="top")
         fig.text(1 - .15 / width, 1 - .15 / height, f"{i * TICK + k * TICK / SUB:.0f} s", fontsize=10, color=SOFT, va="top", ha="right")
         for n, title in enumerate(list(TITLES.values())[1:]):
             _panel(fig, .15 + n * (WIDE + .2), sims[n], paths[n], i, k, first, centre, title, wrong[n], vetoes[n])
         images.append(viz.render(fig))
-    viz.save(images, HERE / "side_by_side.gif", TICK / SUB * every / 2)
+    viz.save(images, HERE / "side_by_side.gif", TICK / SUB * every / 3)
 
 
 if __name__ == "__main__":

@@ -1,6 +1,8 @@
 """Same scenes, same seeds, same dice for everybody, judged by the same rulebook. Writes learn/results.json.
 
-    python -m learn.evaluate 40              40 unseen seeds per case and driver, 240 s each (about 20 minutes)
+    python -m learn.evaluate 40              40 unseen seeds per case and driver, 240 s each (about 10 minutes);
+                                             fills in what is missing, so delete results.json to start again
+    python -m learn.evaluate audit 200       200 more seeds, only to count contacts: they are rare (about 15 minutes)
     python -m learn.evaluate time            time per decision, in one process
     python -m learn.evaluate table           prints the results again
 """
@@ -39,10 +41,13 @@ LINES = {case: edits for case, (_, _, edits) in CASES.items() if edits}
 
 
 def by_satnav(sim, r):
-    """No learning at all: always the move that gets closest to the goal over bare floor, at full speed."""
+    """No learning at all: always the move over floor that gets closest to the goal, at full speed."""
     far = floor_distance(sim.world, r.goal)
     steps = {m: build(r.cell, r.heading, 0, m, PACES[-1]) for m in range(len(MOVES))}
-    return [(m, PACES[-1]) for m in sorted(steps, key=lambda m: (far.get(steps[m].b, 1e9), steps[m].t1))]
+
+    def order(m):
+        return any(c not in sim.world.places for c in steps[m].cells), far.get(steps[m].b, 1e9), steps[m].t1
+    return [(m, PACES[-1]) for m in sorted(steps, key=order)]
 
 
 def by_dice(sim, r):
@@ -55,9 +60,13 @@ def trained(path, guarded=False):
 
 
 DRIVERS = {"rules": lambda: rules, "network": driver, "network + guard": lambda: driver(guarded=True)}
-CONTROLS = {"satnav + guard": lambda: Driver(by_satnav, True), "dice + guard": lambda: Driver(by_dice, True),
+CONTROLS = {"satnav": lambda: Driver(by_satnav), "satnav + guard": lambda: Driver(by_satnav, True), "dice + guard": lambda: Driver(by_dice, True),
             "network, no protective stop": driver, "network, before DAgger": trained("round0.pt"),
             "network, no satnav": trained("without_satnav.pt"), "network, no satnav + guard": trained("without_satnav.pt", True)}
+
+
+OLD_RULES = [case for case in CASES if case not in LINES]
+PLAN = [(case, DRIVERS) for case in CASES] + [("known building", CONTROLS), ("new building", ["network, no satnav", "network, no satnav + guard"])]
 
 
 def simulate(case, who, seed, seconds=SECONDS, **kw):
@@ -84,11 +93,22 @@ def one(args):
     return row
 
 
-def evaluate(seeds, workers=3):
-    """Everybody in every case, then the controls in the known building. Yields the rows bit by bit."""
-    for case, who in [(case, DRIVERS) for case in CASES] + [("known building", CONTROLS)]:
+def evaluate(seeds, done=(), workers=3):
+    """Everybody in every case, then the controls. Yields the rows bit by bit; skips the (case, driver) pairs in `done`."""
+    for case, drivers in PLAN:
         with ProcessPoolExecutor(workers) as pool:
-            yield list(pool.map(one, [(case, d, s) for d in who for s in range(seeds)], chunksize=2))
+            yield list(pool.map(one, [(case, d, s) for d in drivers if (case, d) not in done for s in range(seeds)], chunksize=2))
+
+
+def audit(seeds, workers=3):
+    """{driver: {case: [runs, runs with a contact, contacts with people, contacts with things]}} on seeds not used above."""
+    jobs = [(case, d, 100 + s) for case in OLD_RULES for d in DRIVERS for s in range(seeds)]
+    found = {d: {case: [0, 0, 0, 0] for case in OLD_RULES} for d in DRIVERS}
+    with ProcessPoolExecutor(workers) as pool:
+        for r in pool.map(one, jobs, chunksize=5):
+            for i, n in enumerate((1, touched(r), r["people touched"], r["things touched"])):
+                found[r["driver"]][r["case"]][i] += n
+    return found
 
 
 def spread(values, draws=2000):
@@ -117,11 +137,14 @@ def table(rows):
         pairs = [r["jobs"] - jobs[case, "rules", r["seed"]] for r in mine]
         cells += ["" if who == "rules" else "{:+.1f} ({:+.1f} to {:+.1f})".format(*spread(pairs)), f"{sum(map(touched, mine))} of {len(mine)}"]
         lines.append(f"| {case} | {who} | " + " | ".join(cells) + " |")
-    for who in DRIVERS:
-        mine = [r for r in rows if r["driver"] == who]
-        broken = sum((Counter(r["broken"]) + Counter(floor_only=r.get("bumps", 0)) for r in mine), Counter())
-        lines += ["", f"{who}: a contact in {sum(map(touched, mine))} of {len(mine)} runs; rules broken: {dict(broken.most_common())}; "
-                      f"overruled by: {dict(sum((Counter(r.get('overruled')) for r in mine), Counter()).most_common())}"]
+    lines += ["", f"Per run, over the {len(OLD_RULES)} cases with the old rulebook (with a new rule, the plain network repeats the same runs):"]
+    for who in [*DRIVERS, "satnav"]:
+        mine = [r for r in rows if r["driver"] == who and r["case"] in OLD_RULES]
+        if mine:
+            broken = sum((Counter(r["broken"]) + Counter(floor_only=r.get("bumps", 0)) for r in mine), Counter())
+            stopped = sum((Counter(r.get("overruled")) for r in mine), Counter())
+            per_run = [", ".join(f"{k} {n / len(mine):.2f}" for k, n in c.most_common()) or "nothing" for c in (broken, stopped)]
+            lines += [f"- {who} ({len(mine)} runs): broken: {per_run[0]}; overruled by: {per_run[1]}"]
     return "\n".join(lines)
 
 
@@ -155,12 +178,14 @@ if __name__ == "__main__":
     if what == "time":
         data["ms per decision"] = timing()
         print(json.dumps(data["ms per decision"], indent=1))
+    elif what == "audit":
+        data["audit"] = audit(int(sys.argv[2]))
+        print(json.dumps(data["audit"], indent=1))
     elif what.isdigit():
-        data.update(seconds=SECONDS, rows=[])
-        for rows in evaluate(int(what)):
+        data.setdefault("rows", [])
+        for rows in evaluate(int(what), {(r["case"], r["driver"]) for r in data["rows"]}):
             data["rows"] += rows
             save(data)
-            print(rows[0]["case"], "-", ", ".join(dict.fromkeys(r["driver"] for r in rows)), flush=True)
     save(data)
-    if what != "time":
+    if what not in ("time", "audit"):
         print(table(data["rows"]))
