@@ -12,6 +12,14 @@ So behaviour is changed by editing a line, not a branch:
 
 ![The same aisle three times. With the normal rulebook the robot borrows the other lane to pass a box. With travel direction as a hard rule it goes round through the next aisle. With left-hand traffic it does the mirror image.](docs/rulebook.png)
 
+## Play with it
+
+[![The playground: the warehouse with the robot's plan, and next to it the rulebook with a switch for every rule.](web/warehouse.png)](web/)
+
+Clone the repository and open `web/index.html`. Nothing to install. Drop a box, drag somebody into the way, switch a rule off, or turn a price into a ban, and watch the plan change. Open a rule that is lit, and an orange line shows what the robot would do without it.
+
+It is the same planner: [`web/check.html`](web/check.html) compares it with the Python one tick by tick, and counts contacts in 300 random runs while you watch.
+
 ## The idea
 
 ```mermaid
@@ -87,6 +95,7 @@ Then change a line in [`rulebook.yaml`](saplan/rulebook.yaml) and run it again.
 | [`people.py`](saplan/people.py) | people and forklifts, and the guess where they will be |
 | [`mpc.py`](saplan/mpc.py) | from cells to smooth motion |
 | [`sim.py`](saplan/sim.py), [`viz.py`](saplan/viz.py) | everything around it |
+| [`web/`](web/) | the playground: the same planner in the browser |
 
 ## What it is not
 

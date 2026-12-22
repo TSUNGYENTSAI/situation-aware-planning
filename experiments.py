@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import json
 import math
+import os
 import statistics
 import sys
 import time
@@ -26,6 +27,7 @@ SETTINGS = {
 }
 SCENES = ("scenes/shared_warehouse.yaml", "scenes/fleet_storage.yaml", "scenes/fleet_warehouse.yaml")
 STUCK = 60          # [s] without moving while having a job
+WORKERS = max(1, (os.cpu_count() or 2) // 3)
 
 
 def blocking(sim):
@@ -87,7 +89,7 @@ def without(args):
 
 
 def rules(seconds=300, seeds=32):
-    with ProcessPoolExecutor(4) as pool:
+    with ProcessPoolExecutor(WORKERS) as pool:
         rows = list(pool.map(without, [(label, seed, seconds) for label in WITHOUT for seed in range(seeds)]))
     json.dump({"seconds": seconds, "rows": rows}, open("docs/rules.json", "w"), indent=1)
     for label in WITHOUT:
@@ -97,7 +99,7 @@ def rules(seconds=300, seeds=32):
 
 
 def audit(seconds=300, seeds=160):
-    with ProcessPoolExecutor(6) as pool:
+    with ProcessPoolExecutor(WORKERS) as pool:
         rows = list(pool.map(without, [("all rules", seed, seconds) for seed in range(seeds)]))
     out = {"seconds": seconds, "runs": len(rows), "runs with a contact": [r["seed"] for r in rows if r["contacts"]],
            "runs closer than 15 cm": sum(r["near"] > 0 for r in rows), "jobs": statistics.mean(r["jobs"] for r in rows),
@@ -108,7 +110,7 @@ def audit(seconds=300, seeds=160):
 
 def horizon(seconds=300, seeds=6):
     jobs = [(sc, label, seed, seconds) for sc in SCENES for label in SETTINGS for seed in range(seeds)]
-    with ProcessPoolExecutor(4) as pool:
+    with ProcessPoolExecutor(WORKERS) as pool:
         rows = list(pool.map(one, jobs))
     json.dump({"seconds": seconds, "rows": rows}, open("docs/horizon.json", "w"), indent=1)
     for sc in SCENES:
