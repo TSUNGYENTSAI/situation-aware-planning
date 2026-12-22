@@ -37,7 +37,8 @@ that part still needs somebody who reads code.)
 
 ## Five examples
 
-Every line below comes out of the runs: 260 random days, 17 hours of driving, under each of the two rulebooks.
+Every verdict below comes out of the runs, not out of the plan. Those with numbers rest on 260 random days, 17 hours of
+driving, under each of the two rulebooks (`--days 260`, about six minutes).
 
 | What somebody asked for | The change | Verdict | Why |
 |---|---|---|---|
@@ -55,7 +56,7 @@ have passed. What gives it away is how often somebody steps into view closer tha
 
 The third one shows why "not decided" is a verdict. By default the lab drives 32 days, about a minute of computing. After
 those it looked as if people were seen too late more often (3.3 → 4.7 per hour), and the report said that about 260 days
-would settle it. They did: 4.8 → 4.8. All verdicts above were the same after 32 days, except this one.
+would settle it. They did: 4.8 → 4.8 (the 32 days are part of the 260). The other verdicts were the same after 32 days.
 
 The examples are picked: about 25 changes were tried first, on other days than the ones reported, and these five have
 something to show. One number in them is a finding about today's rulebook: it, too, comes upon somebody too late almost
@@ -68,7 +69,8 @@ these it was driving onto a crossing at full speed. That is where the next line 
 under each rulebook, with the same people, errands and things to begin with.
 
 **A yardstick outside the rulebook.** [`measure.py`](../saplan/lab/measure.py) looks only at where everybody was. The limits
-are in [`requirements.yaml`](../proposals/requirements.yaml), and were fixed before the first of the runs reported here.
+are in [`requirements.yaml`](../proposals/requirements.yaml). They were set after the first trials and before the first of
+the runs reported here, and have not been touched since.
 
 **It says how sure it is.** The days are drawn again 4,000 times, with repetition. A requirement counts as kept or broken
 only if at least 95 % of the draws agree. Otherwise the verdict is "not decided", with a guess at how many days would
@@ -97,16 +99,18 @@ The engine skips a rule whose fact is misspelled, without a word. The check does
 can still be served, and names the rules that together make one unreachable. Every proposal goes through these checks
 before a single metre is driven.
 
-Today's rulebook passes: every name exists, and all 18 stations can be served. Leaving out one rule at a time, on 32 days
-each, sorts the rules into three groups:
+Today's rulebook passes: every name exists, and all 18 stations can be served. Then every rule is left out in turn: in 223
+decisions sampled from 4 days, in one run with several robots, and on the same 32 days each.
 
-| | Rules |
+| Without it | Rules |
 |---|---|
-| **Something on the list breaks without it** | `blocked` (it runs into things), `people_first` (22 contacts instead of none), `slow_near_people`, `walkway`, `blind_corner` |
-| **Only matters between robots** | `reserved_space`, `keep_aisle_clear`, `not_against_traffic` |
-| **Nothing on the list breaks without it** | the rest; two of them, `keep_crossing_clear` and `right_of_way`, did not change a single decision looked at |
+| something on the list breaks | `blocked` (it runs into things), `people_first` (22 contacts instead of none), `slow_near_people`, `walkway`, `blind_corner` |
+| days go differently, but nothing on the list breaks | `private_station`, `give_way_crossing`, `zone_speed`, the four about where to stop, `travel_direction`, `lane_change`, `turning` |
+| only robots among themselves notice | `reserved_space` |
+| nothing changes at all | `right_of_way` |
 
-The last row is not a list of rules to delete. It says that the requirements, or these days, give no reason to keep them.
+`right_of_way` is close to dead: in another sample of 687 decisions with several robots it changed one. The second row is
+not a list of rules to delete. It says that these requirements, on these days, give no reason to keep them.
 
 ![The rulebook check: how many decisions each rule changes, and what breaks without it.](rule-lab/check.png)
 
@@ -114,6 +118,8 @@ The last row is not a list of rules to delete. It says that the requirements, or
 
 - It can show that a change is bad, or that it does nothing. It cannot show that a change is safe on a real floor. The
   simulated robot stops at once, and the simulated people are polite.
+- "Too late to stop" is a stand-in for danger: it assumes a robot that needs 0.5 s to react and brakes with 0.5 m/s². With
+  a quicker robot the first example might pass.
 - It only sees what is measured. If a kind of harm is not on the list of requirements, the lab will not object to it.
 - "Never" cannot be proven by driving. The report says what the days driven could have missed.
 - Each requirement is judged on its own at 95 %, so with eight of them a false alarm now and then is to be expected.

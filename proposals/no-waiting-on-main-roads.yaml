@@ -1,3 +1,5 @@
+# Verdict on 260 days: accept. On 32 days, the default, it is "not decided yet".
+# python -m saplan.lab proposals/no-waiting-on-main-roads.yaml --days 260
 title: No waiting on the main roads
 request: "It keeps stopping on the main roads and we have to squeeze the forklifts past it. Let it wait somewhere else."
 rules:

@@ -1,3 +1,5 @@
+# Verdict: reject, before driving. Four stations could not be served any more.
+# python -m saplan.lab proposals/keep-out-of-narrow-aisles.yaml
 title: Keep out of the narrow aisles
 request: "In the narrow aisles nobody gets past it. Can it please stay out of them altogether?"
 rules:

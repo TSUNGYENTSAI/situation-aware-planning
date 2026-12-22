@@ -439,14 +439,18 @@ def _weight(survey, i):
     book, shapes, among = survey["book"], survey["shapes"].get(i), survey["among"].get(i)
     if shapes is None:
         return "good", "the engine itself needs it"
-    if survey["without"]:
-        broken = [f for f in survey["without"][i] if f.status == "broken"]
-        if broken:
-            return "good", "load-bearing: " + _list([_loss(f) for f in broken])
-    if not shapes:
-        return ("good", f"only matters between robots: {_percent(among)} of decisions in {Path(survey['wanted']['robots']).stem.replace('_', ' ')}") if among else \
-            ("warn", "changed no decision here; is it needed?")
-    return ("soft", "nothing on the list breaks without it") if survey["without"] else ("good", "shapes what it does")
+    found = survey["without"][i] if survey["without"] else []
+    broken = [f for f in found if f.status == "broken"]
+    if broken:
+        return "good", "load-bearing: " + _list([_loss(f) for f in broken])
+    robots = f"{_percent(among)} of decisions in {Path(survey['wanted']['robots']).stem.replace('_', ' ')}"
+    if shapes and not found:
+        return "good", "shapes what it does"
+    if shapes or any(f.today != f.proposed for f in found):         # the days may differ where the sample of decisions shows nothing
+        return "soft", "makes a difference, but nothing on the list breaks without it" + (f"; between robots it shapes {robots}" if among else "")
+    if among:
+        return "good", f"only matters between robots: {robots}"
+    return "warn", f"changed nothing: none of the {survey['asked']} decisions looked at, " + (f"none of the {survey['days']} days, " if found else "") + "nothing between robots"
 
 
 def _loss(f):
