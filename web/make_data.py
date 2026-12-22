@@ -29,9 +29,12 @@ def data() -> dict:
             group = found[1]
         elif found := re.match(r"  - \{id: (\w+)", line):
             groups[found[1]] = group
-    return {"rulebook": yaml.safe_load(text), "groups": groups,
-            "scenes": {name: load_scene(ROOT / "scenes" / f"{name}.yaml") for name in ("shared_warehouse", "detour")},
-            "situations": yaml.safe_load((HERE / "situations.yaml").read_text())}
+    situations = yaml.safe_load((HERE / "situations.yaml").read_text())
+    for s in situations:
+        if isinstance(s["scene"], str):
+            s["file"] = f"scenes/{s['scene']}.yaml"
+            s["scene"] = load_scene(ROOT / s["file"])
+    return {"rulebook": yaml.safe_load(text), "groups": groups, "situations": situations}
 
 
 def cases():
@@ -74,5 +77,6 @@ def script(name, value) -> str:
 
 
 if __name__ == "__main__":
+    print("data.js is quick, expected.js takes a minute")
     (HERE / "data.js").write_text(script("DATA", data()))
     (HERE / "expected.js").write_text(script("EXPECTED", [drive(*case) for case in cases()]))

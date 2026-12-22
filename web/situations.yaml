@@ -1,1 +1,76 @@
-[]
+# The buttons above the map. A situation is a scene (one of scenes/*.yaml by name, or written out here) and
+#   say    what to look at
+#   try    one change to offer, as a patch to the rulebook ({off: rule} switches a rule off), and what it does
+#   loop   stations the robot visits in turn, for ever
+#   people paths somebody walks each time the robot comes near a place, there and back
+# `loop` and `people` exist only in the playground, not in the Python simulation.
+
+- id: warehouse
+  title: Shared warehouse
+  scene: shared_warehouse
+  say: "One robot, nine people, two forklifts, things left on the floor. It knows only what it has seen."
+  try: {label: "Drive on the left", traffic: left, then: "Same rules, same code. Only the driving side changed."}
+
+- id: lane
+  title: Blocked lane
+  scene: detour
+  loop: [G, S]
+  say: "A box in its lane. No line of code says “overtake”: the other lane is simply cheaper than waiting."
+  try: {label: "Forbid the other lane", rules: {travel_direction.forbid: true}, then: "One line changed. Now it goes round."}
+
+- id: corner
+  title: Blind corner
+  loop: [G, S]
+  say: "Racks hide the aisle, so it slows down before it can see. Then somebody steps out."
+  try: {label: "Take away the corner rule", off: [blind_corner], then: "It comes in fast and has to stop late, next to the person."}
+  people:
+    - {path: [[10, 10], [10, 3], [16, 3]], near: [10, 5], within: 5.2, speed: 1.2}
+  scene:
+    name: "Blind corner"
+    size: [20, 12]
+    service: 1
+    roads:
+      - {id: Road,  axis: x, at: 4, span: [0, 19], main: true, walkway: -1}
+      - {id: Aisle, axis: y, at: 9, span: [4, 11]}
+      - {id: Pick,  axis: x, at: 10, span: [3, 16]}
+    stations: {S: [2, 6], G: [17, 6]}
+    robots:
+      - {id: R1, at: S, heading: S}
+
+- id: aisle
+  title: One-lane aisle
+  loop: [G, S]
+  say: "No passing place in the green aisle, so it plans all the way through before it goes in."
+  try: {label: "Allow stopping in there", off: [keep_aisle_clear], then: "It no longer has to see the way out. Compare how far ahead it looks."}
+  scene:
+    name: "One-lane aisle"
+    size: [22, 12]
+    service: 1
+    roads:
+      - {id: West,  axis: y, at: 1,  span: [1, 10]}
+      - {id: East,  axis: y, at: 19, span: [1, 10]}
+      - {id: Aisle, axis: x, at: 4,  span: [1, 20], lanes: 1}
+      - {id: North, axis: x, at: 9,  span: [1, 20]}
+    stations: {S: [0, 2], G: [21, 6]}
+    robots:
+      - {id: R1, at: S, heading: E}
+
+- id: walkway
+  title: Both lanes blocked
+  loop: [G, S]
+  say: "Only the walkway is left. It lets people go first, then takes it, slowly."
+  try: {label: "Forbid the walkway", rules: {walkway.forbid: true}, then: "Now it waits where waiting is allowed. Tap a box to remove it."}
+  people:
+    - {path: [[15, 6], [2, 6]], near: [10, 5], within: 6.5, speed: 1.1}
+  scene:
+    name: "Both lanes blocked"
+    size: [20, 11]
+    service: 1
+    roads:
+      - {id: Road, axis: x, at: 4, span: [0, 19], main: true, walkway: 1}
+    boxes:
+      - {at: [10, 4]}
+      - {at: [10, 5]}
+    stations: {S: [2, 3], G: [17, 3]}
+    robots:
+      - {id: R1, at: S, heading: N}

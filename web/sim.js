@@ -4,6 +4,7 @@
 "use strict";
 
 const SILENT = ["off_road", "someone_elses_station", "ticks", "turns", "across_lane"];    // always there, never news
+const STAY = 24;        // ticks somebody stays where the visitor has put them
 const ANGLE = DIRS.map(([x, y]) => Math.atan2(y, x));
 
 /** Where the robot is at (fractional) tick t, following its steps literally. */
@@ -19,7 +20,8 @@ function pose(world, r, t) {
 }
 
 class Simulation {
-  constructor(scene, book, seed = 1) {
+  /** `loop` and `people` are what the playground adds to a scene; see situations.yaml. */
+  constructor(scene, book, { seed = 1, loop = [], people = [] } = {}) {
     this.scene = scene;
     this.world = new World(scene);
     this.book = book || new Rulebook(DATA.rulebook, scene.rules);
@@ -27,7 +29,7 @@ class Simulation {
     this.dice = new Dice(seed + 1000);             // never changes what is thrown at it
     const r = scene.robots[0], station = at => typeof at === "string" ? this.world.stations[at] : this.world.id(...at);
     this.robot = {
-      cell: station(r.at), heading: HEADINGS.indexOf(r.heading || "E"), goals: (r.goals || []).map(station), roam: r.roam, goal: null,
+      cell: station(r.at), heading: HEADINGS.indexOf(r.heading || "E"), goals: (r.goals || []).map(station), loop: loop.map(station), roam: r.roam, goal: null,
       steps: [], commit: 0, end: 0, waited: 0, busy: 0, done: 0, things: new Set(), outlook: null, plan: null,
     };
     this.lastSeen = new Map();                     // cell -> tick at which the thing there was last looked at
@@ -42,6 +44,10 @@ class Simulation {
         : p.dirs.size && !["single_lane", "junction", "crossing"].some(t => p.tags.has(t)))
         && Math.hypot(this.world.xy(c)[0] - home[0], this.world.xy(c)[1] - home[1]) > 5).map(([c]) => c);
       this.movers.push(new Mover(this.world, letter + (i + 1), kind, dice.choice(spots), dice));
+    }
+    for (const { path, near, within, speed } of people) {
+      const m = new Mover(this.world, "P" + (this.movers.length + 1), "walker", this.world.id(...path[0]), new Dice(seed));
+      this.movers.push(Object.assign(m, { speed, beat: { path: path.map(c => this.world.id(...c)), near, within } }));
     }
   }
 
@@ -92,6 +98,7 @@ class Simulation {
     const r = this.robot;
     if (r.goal !== null && r.cell !== r.goal || r.busy > this.now) return;
     if (r.goal !== null) { r.done++; r.goal = null; }
+    if (r.loop.length && !r.goals.length) r.goals = [...r.loop];
     if (r.goals.length) {
       if (r.goals[0] !== r.cell) r.goal = r.goals.shift();
     } else if (r.roam) {
@@ -126,7 +133,10 @@ class Simulation {
   /** The rules that may be news. A rule matters right now if the plan would be different without it. */
   suspects() { return [...this.book.rules.values()].filter(r => !r.off && !SILENT.includes(r.where)); }
   without(rule) {
+    const clock = this.clock;
+    this.clock = this.plannedAt;                   // the same question at the same moment, with one rule less
     const other = this.plan([rule.id]), path = steps => steps.map(s => s.b + "@" + s.t1).join();
+    this.clock = clock;
     return other && path(other.steps) !== path(this.robot.steps) ? other : null;
   }
 
@@ -158,6 +168,7 @@ class Simulation {
     this.pausedBy = this.paused();
     const plan = this.pausedBy.length ? null : this.plan();
     this.planned = plan !== null;
+    this.plannedAt = this.clock;
     if (plan) Object.assign(r, { steps: plan.steps, commit: plan.commit, end: plan.end, plan });
     else if (!this.pausedBy.length) this.keepReserved();
   }
@@ -208,11 +219,23 @@ class Simulation {
   }
 
   addPerson(cell) {
+    if (!this.clear(cell, 0.9) || this.world.has(cell, "station") || this.world.boxes.has(cell)) return null;
     const m = new Mover(this.world, "P" + (this.movers.length + 1), "walker", cell, new Dice(this.now * 31 + cell));
-    m.dwell = 40;
+    m.dwell = STAY;
     this.movers.push(m);
     return m;
   }
+  removePerson(m) { this.movers = this.movers.filter(other => other !== m); }
+
+  /** Somebody is being dragged to `pos`. Racks, boxes and the robot itself are out of bounds. */
+  hold(m, pos) {
+    const cell = this.world.at(pos), [x, y] = pose(this.world, this.robot, this.clock);
+    if (!this.world.places.has(cell) || this.world.boxes.has(cell) || Math.hypot(pos[0] - x, pos[1] - y) < 0.75) return false;
+    Object.assign(m, { held: true, pos, was: pos, cell, vel: [0, 0], path: [], beat: null, still: 0 });
+    return true;
+  }
+  /** ... and let go. After a moment they carry on with errands of their own. */
+  release(m) { Object.assign(m, { held: false, dwell: STAY, blocked: 0 }); }
 
   sendTo(cell) { Object.assign(this.robot, { goal: cell, busy: 0 }); }
 
