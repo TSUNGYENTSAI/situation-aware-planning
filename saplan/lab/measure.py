@@ -38,6 +38,7 @@ class Recorder:
 
     def __init__(self, sim, name=None):
         self.sim, self.name, self.rows, self.fields = sim, name or sim.watch, [], {}
+        self.robot = next(r for r in sim.robots if r.name == self.name)
         self.trip, self.travelled = None, 0.0               # (goal, length) of the errand under way; metres of finished ones
 
     def run(self, ticks):
@@ -46,9 +47,8 @@ class Recorder:
         return self
 
     def step(self):
-        sim, before = self.sim, {m.name: m.pos for m in self.sim.movers}
-        sim.step()
-        frame = sim.log[-1]
+        self.sim.step()
+        frame = self.sim.log[-1]
         self.rows.append(self._row(frame, frame["robots"][self.name], frame["t"]))
         return frame
 
@@ -61,7 +61,8 @@ class Recorder:
         standing = bool(r["waited"]) and not halfway
         going = next((s for s in r["steps"] if s.t0 <= t < s.t1 and s.a != s.b), None)
         held = sum(1 for m in sim.movers if m.blocked and m.path and m._in_the_way([here]))
-        return {"t": t, "gap": math.inf, "bump": False, "speed": 0.0, "late": 0, "waited": r["waited"] * TICK, "waiting": bool(r["waited"]),
+        return {"t": t, "gap": math.inf, "bump": False, "speed": 0.0, "late": 0, "seen": {m.name for m in self.robot.seen},
+                "waited": r["waited"] * TICK, "waiting": bool(r["waited"]),
                 "in_the_way": standing and any(world.has(r["cell"], tag) for tag in ("junction", "crossing", "walkway")),
                 "on_main": standing and world.has(r["cell"], "main"), "held": held, "done": r["done"], **self._progress(r, _floor(here)),
                 "wrong_side": bool(going) and _against(world.places[going.b].dirs, going.heading),
@@ -69,7 +70,7 @@ class Recorder:
 
     def _between(self, row, f, g):
         """What happened between two frames while the robot itself was moving. Standing still is the safe state."""
-        r, t, view = f["robots"][self.name], f["t"], self.sim.world.view
+        r, t = f["robots"][self.name], f["t"]
         path = [pose(r, t + k / FINE)[:2] for k in range(FINE + 1)]
         row["speed"] = sum(map(math.dist, path, path[1:])) / TICK
         for k, (here, there) in enumerate(zip(path, path[1:])):
@@ -80,11 +81,9 @@ class Recorder:
                 p = [a + (b - a) * k / FINE for a, b in zip(m["pos"], g["movers"][name]["pos"])]
                 row["gap"] = min(row["gap"], math.dist(here, p) - ROBOT - KINDS[m["kind"]]["body"])
         # somebody comes into view: would a real robot still have stopped before reaching them?
-        reach, stop = self.sim.book["sight"], row["speed"] * REACT + row["speed"] ** 2 / 2 / BRAKE
-        seen, now = view(r["cell"], reach), view(g["robots"][self.name]["cell"], reach)
-        for name, m in g["movers"].items():
-            if stop and _floor(f["movers"][name]["pos"]) not in seen and _floor(m["pos"]) in now:
-                row["late"] += math.dist(path[-1], m["pos"]) - ROBOT - KINDS[m["kind"]]["body"] < stop
+        stop = row["speed"] * REACT + row["speed"] ** 2 / 2 / BRAKE
+        for m in self.robot.seen if stop else ():
+            row["late"] += m.name not in row["seen"] and math.dist(path[-1], m.pos) - ROBOT - m.body < stop
 
     # ---- how far the errands got ---------------------------------------------------------------------------------
     def _progress(self, r, cell):
