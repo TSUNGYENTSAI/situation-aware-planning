@@ -2,9 +2,12 @@
 
 **Change one line of the rulebook, and see what it does to behaviour before anybody accepts it.**
 
-If behaviour is spread over branches in code, or over the weights of a network, nobody can say what a change will do.
-Here it is a list of rules. So a wish from the warehouse floor can become one line, the line can be driven on many
-random days, and somebody who does not program can read the result and decide.
+If behaviour is spread over branches in code, or over the weights of a network, a change is hard to put into words and
+hard to review. Here behaviour is a list of rules. So a wish from the warehouse floor can become one line, the line can be
+driven on many random days, and somebody who does not program can read the result and decide.
+
+Driving old and new through the same scenes is ordinary regression testing. What the rulebook adds is that the change
+itself can be read, and that every difference in behaviour comes with the rules that caused it.
 
 ```bash
 python -m saplan.lab proposals/keep-still-near-people.yaml     # writes out/keep-still-near-people.html
@@ -29,21 +32,43 @@ adds one; `remove:` and `set:` do the rest. The lab patches the text of the rule
 would get.
 
 A language model could write this file from the request. It would not have to be trusted: the lab decides, from what
-happens on the floor, whether the line is accepted. (This is not built here.)
+happens on the simulated floor, whether the line is accepted. (This is not built here. A new fact is Python code, so
+that part still needs somebody who reads code.)
 
 ## Five examples
 
-{{table}}
+Every line below comes out of the runs: 260 random days, 17 hours of driving, under each of the two rulebooks.
 
-{{remarks}}
+| What somebody asked for | The change | Verdict | Why |
+|---|---|---|---|
+| "It crawls round every corner and there is hardly ever anybody there." | remove `blind_corner` | **Reject** | 6 % more jobs, but people seen too late to stop go from 4.8 to 9.5 per hour |
+| "It should just stand still until they are gone." | `slow_near_people`: `limit: 0.6` → `forbid: true` | **Reject** | hardly any driving close to people left, but 9 % fewer jobs, and it now stands in junctions and on crossings twice as long |
+| "It keeps stopping on the main roads. Let it wait somewhere else." | new rule `no_stop` where `on_main_road`, and a [new fact](../proposals/new_facts.py) of 3 lines | **Accept** | 22 % less standing on main roads, and nothing on the list breaks |
+| "I don't want to see it on the walkway. Make that cost a lot more." | `walkway`: `cost: 1` → `cost: 5` | **Changes nothing** | it never drove there to begin with: the price already ranks above any amount of saved time |
+| "Nobody gets past it in the narrow aisles. Can it stay out?" | new rule `forbid` where `in_narrow_aisle`, new fact of 3 lines | **Reject**, before driving | stations S3 to S6 could not be served any more |
+
+Two reports to open: [full speed round corners](rule-lab/full-speed-round-corners.html) and
+[no waiting on the main roads](rule-lab/no-waiting-on-main-roads.html). GitHub shows them as text; download them first.
+
+The first one is the reason to have a lab. More work done, and not one contact in 260 days: on those two numbers it would
+have passed. What gives it away is how often somebody steps into view closer than a loaded robot needs to brake.
+
+The third one shows why "not decided" is a verdict. By default the lab drives 32 days, about a minute of computing. After
+those it looked as if people were seen too late more often (3.3 → 4.7 per hour), and the report said that about 260 days
+would settle it. They did: 4.8 → 4.8. All verdicts above were the same after 32 days, except this one.
+
+The examples are picked: about 25 changes were tried first, on other days than the ones reported, and these five have
+something to show. One number in them is a finding about today's rulebook: it, too, comes upon somebody too late almost
+five times an hour. `blind_corner` slows the robot down on its way into a blind spot, not on its way out. That would be
+the next line to propose.
 
 ## How it decides
 
 **Same days for both.** Each random day (4 minutes, 9 people on foot, 2 forklifts, things left on the floor) is driven once
-under each rulebook, with the same people, errands and things.
+under each rulebook, with the same people, errands and things to begin with.
 
 **A yardstick outside the rulebook.** [`measure.py`](../saplan/lab/measure.py) looks only at where everybody was. The limits
-are in [`requirements.yaml`](../proposals/requirements.yaml), and were fixed before the examples were run.
+are in [`requirements.yaml`](../proposals/requirements.yaml), and were fixed before the first of the runs reported here.
 
 **It says how sure it is.** The days are drawn again 4,000 times, with repetition. A requirement counts as kept or broken
 only if at least 95 % of the draws agree. Otherwise the verdict is "not decided", with a guess at how many days would
@@ -65,26 +90,37 @@ second says nothing about a single decision. Instead:
 
 ```bash
 python -m saplan.lab check               # names, stations, how often each rule matters
-python -m saplan.lab check --take-out    # also: what breaks without it (some minutes)
+python -m saplan.lab check --take-out    # also: what breaks without it (about ten minutes)
 ```
 
 The engine skips a rule whose fact is misspelled, without a word. The check does not. It also makes sure that every station
 can still be served, and names the rules that together make one unreachable. Every proposal goes through these checks
 before a single metre is driven.
 
-{{check}}
+Today's rulebook passes: every name exists, and all 18 stations can be served. Leaving out one rule at a time, on 32 days
+each, sorts the rules into three groups:
+
+| | Rules |
+|---|---|
+| **Something on the list breaks without it** | `blocked` (it runs into things), `people_first` (22 contacts instead of none), `slow_near_people`, `walkway`, `blind_corner` |
+| **Only matters between robots** | `reserved_space`, `keep_aisle_clear`, `not_against_traffic` |
+| **Nothing on the list breaks without it** | the rest; two of them, `keep_crossing_clear` and `right_of_way`, did not change a single decision looked at |
+
+The last row is not a list of rules to delete. It says that the requirements, or these days, give no reason to keep them.
+
+![The rulebook check: how many decisions each rule changes, and what breaks without it.](rule-lab/check.png)
 
 ## What it cannot do
 
 - It can show that a change is bad, or that it does nothing. It cannot show that a change is safe on a real floor. The
   simulated robot stops at once, and the simulated people are polite.
-- It only sees what is measured. {{lesson}}
+- It only sees what is measured. If a kind of harm is not on the list of requirements, the lab will not object to it.
 - "Never" cannot be proven by driving. The report says what the days driven could have missed.
 - Each requirement is judged on its own at 95 %, so with eight of them a false alarm now and then is to be expected.
 
 ## Where to look in the code
 
-About {{lines}} lines in [`saplan/lab`](../saplan/lab): [`change.py`](../saplan/lab/change.py) patches the rulebook,
+About 1,400 lines in [`saplan/lab`](../saplan/lab): [`change.py`](../saplan/lab/change.py) patches the rulebook,
 [`drive.py`](../saplan/lab/drive.py) lets a rulebook answer or take over in the middle of a run,
 [`days.py`](../saplan/lab/days.py) drives the days and finds the moments, [`verdict.py`](../saplan/lab/verdict.py) decides,
 [`check.py`](../saplan/lab/check.py) looks at the rulebook itself, and [`report.py`](../saplan/lab/report.py) draws the page.
