@@ -73,6 +73,49 @@ In simulation, in this warehouse, with these simulated people: 9 on foot, 2 fork
 
 ![Ten robots in one warehouse, all driving by the same rulebook.](docs/fleet.gif)
 
+## Who may change a rule?
+
+If behaviour is a list of rules, a wish from the warehouse floor can be one line, and one line can be tried before anybody accepts it. The [rule lab](docs/rule-lab.md) drives today's rulebook and the changed one through the same random days and writes a report that needs no programmer to read. It also finds the moments where the two would choose differently, and shows both futures side by side:
+
+![One moment, two futures. Without the rule for blind corners the robot comes upon somebody too late to stop.](docs/rule-lab/moment.png)
+
+| Somebody asks | The lab says |
+|---|---|
+| "It crawls round every corner and there is hardly ever anybody there." | **Reject.** 6 % more jobs, no contact, but people are seen too late to stop twice as often |
+| "It keeps stopping on the main roads." | **Accept** a new `no_stop` line. 22 % less standing there, nothing else gets worse |
+| "Can it be more careful before crossings?" | **Not decided.** A third fewer late sightings for 3 % fewer jobs, but one wait that was 2 s too long |
+
+The last one came out of the lab itself. It had found a gap in this very rulebook: the robot drives onto crossings at full speed and sees people too late, four to five times an hour. The simulated robot stops at once, so nobody was touched. A real one would not.
+
+## Why not just learn it end to end?
+
+Rules like these look modest next to end-to-end models. I think they are useful *because* a model may do the driving one day: a rulebook that can be read is also a teacher, a guard and a judge. [`learn/`](learn/) is a first, small try at that. A network learns to drive by watching the planner, and the same rulebook judges both.
+
+![One line changed after training. The search goes round through the next aisle. The network alone drives past the box against the lane. The network with the rulebook as a guard breaks no rule, but circles in front of the box and never arrives.](learn/detour.png)
+
+- In the building it was trained in, the network does as many jobs as the planner it copies. It breaks a rule about once in 140 decisions.
+- Change one line of the rulebook afterwards, and the network does not notice. With the rulebook as a guard it obeys at once.
+- But **a guard can say no; it cannot say what to do instead.** That gap, between obeying a rule and planning with it, is where I would like to go next.
+
+The network sees lanes and people as clean input, not pixels, and it can hardly beat the planner it copies. What the numbers do not show is listed [there](learn/README.md#what-the-numbers-do-not-show).
+
+## What it is not
+
+- It is a 2D simulation with perfect sensing inside the field of view, on a 1 m grid. It has not driven a real robot.
+- People are predicted to keep walking as they do now. They also mind the robot: they stop or walk around it. Real people are less predictable and less polite.
+- Between robots, the plan on the grid cannot collide, because no two reserved pieces overlap. Towards people there is no such guarantee. That part is measured, not proven.
+- The robot stops at once here. A real one needs room to brake, and by that measure it still meets people [too late](docs/rule-lab.md) four to five times an hour.
+- Sometimes a person leaves the robot no choice but to stop where it should not, on average for about 12 seconds in 5 minutes.
+- The order of who goes first is a plain list of tie-breakers in the rulebook. It is data, but it is still a list somebody wrote.
+
+## Let's discuss
+
+1. A guard can only say no. What should a learned driver be given so that it can *plan* with a rule instead: a picture of it, a price, the search itself?
+2. If a robot can say *why*, who should be able to change the *what*: the engineer, or the shift leader?
+3. How far should a planner look when the people around it are the uncertain part?
+
+Open an issue if you have an opinion, a counterexample or a nastier warehouse.
+
 ## Try it
 
 ```bash
@@ -82,6 +125,7 @@ pip install -e ".[dev]"
 
 python -m saplan scenes/shared_warehouse.yaml --seed 19 --start 52 --seconds 82 --follow   # writes out/run.gif
 python -m saplan scenes/fleet_warehouse.yaml --watch R9 --seconds 45
+python -m saplan.lab proposals/full-speed-round-corners.yaml                               # writes out/full-speed-round-corners.html
 pytest
 ```
 
@@ -97,35 +141,8 @@ Then change a line in [`rulebook.yaml`](saplan/rulebook.yaml) and run it again.
 | [`mpc.py`](saplan/mpc.py) | from cells to smooth motion |
 | [`sim.py`](saplan/sim.py), [`viz.py`](saplan/viz.py) | everything around it |
 | [`web/`](web/) | the playground: the same planner in the browser |
+| [`saplan/lab/`](saplan/lab/), [`proposals/`](proposals/) | the rule lab, and changes to try in it |
 | [`learn/`](learn/) | the learned driver, and the comparison |
-
-## What it is not
-
-- It is a 2D simulation with perfect sensing inside the field of view, on a 1 m grid. It has not driven a real robot.
-- People are predicted to keep walking as they do now. They also mind the robot: they stop or walk around it. Real people are less predictable and less polite.
-- Between robots, the plan on the grid cannot collide, because no two reserved pieces overlap. Towards people there is no such guarantee. That part is measured, not proven.
-- Sometimes a person leaves the robot no choice but to stop where it should not, on average for about 12 seconds in 5 minutes.
-- The order of who goes first is a plain list of tie-breakers in the rulebook. It is data, but it is still a list somebody wrote.
-
-## Why not just learn it end to end?
-
-Rules like these look modest next to end-to-end models. I think they are useful *because* a model may do the driving one day: a rulebook that can be read is also a teacher, a guard and a judge. [`learn/`](learn/) is a first, small try at that. A network learns to drive by watching the planner, and the same rulebook judges both.
-
-![One line changed after training. The search goes round through the next aisle. The network alone drives past the box against the lane. The network with the rulebook as a guard breaks no rule, but circles in front of the box and never arrives.](learn/detour.png)
-
-- In the building it was trained in, the network does as many jobs as the planner it copies. It breaks a rule about once in 140 decisions.
-- Change one line of the rulebook afterwards, and the network does not notice. With the rulebook as a guard it obeys at once.
-- But **a guard can say no; it cannot say what to do instead.** That gap, between obeying a rule and planning with it, is where I would like to go next.
-
-The network sees lanes and people as clean input, not pixels, and it can hardly beat the planner it copies. What the numbers do not show is listed [there](learn/README.md#what-the-numbers-do-not-show).
-
-Things I would like to discuss:
-
-1. Which of these rules would a learned driver pick up by itself, and which would you never leave to it?
-2. If a robot can say *why*, who should be able to change the *what*: the engineer, or the shift leader?
-3. How far should a planner look when the people around it are the uncertain part?
-
-Open an issue if you have an opinion, a counterexample or a nastier warehouse.
 
 ## Where it comes from
 
