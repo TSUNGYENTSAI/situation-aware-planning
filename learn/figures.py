@@ -1,4 +1,4 @@
-"""Draws learn/new_rule.png from learn/results.json, and learn/side_by_side.gif.   python -m learn.figures [chart|gif]"""
+"""Draws new_rule.png (from results.json), detour.png and side_by_side.gif.   python -m learn.figures [chart|detour|gif]"""
 from __future__ import annotations
 
 import json
@@ -10,10 +10,14 @@ import numpy as np
 from matplotlib.patches import Rectangle
 
 from saplan import viz
+from saplan.facts import against_lane
+from saplan.rules import Rulebook
 from saplan.sim import TICK, pose
 from saplan.viz import EGO, INK, PAPER, PERSON, SOFT, tidy
+from saplan.world import load_scene
 
 from .evaluate import DRIVERS, RESULTS, simulate, spread
+from .judge import Judged
 
 HERE, GREY = Path(__file__).parent, "#b9b7ae"
 PANELS = (("new rule: forbid", "travel_direction\n  cost: 4  >  forbid: true", "Never drive against the lane"),
@@ -62,6 +66,40 @@ def chart():
     fig.savefig(HERE / "new_rule.png")
 
 
+def detour(seconds=60):
+    """The place of docs/rulebook.png, with the new rule and a box that nobody takes away."""
+    scene, wide = load_scene("scenes/detour.yaml"), 3.5
+    fig = plt.figure(figsize=(11, 3.3), dpi=160, facecolor=PAPER)
+    fig.text(.1 / 11, .97, "One line changed after training:", fontsize=11, color=INK, va="top")
+    fig.text(2.32 / 11, .968, "travel_direction: forbid", fontsize=10, family=["Menlo", "DejaVu Sans Mono"], color=EGO, va="top")
+    for n, (who, make) in enumerate(DRIVERS.items()):
+        sim = Judged(scene, Rulebook(overrides={"travel_direction.forbid": True}), planner=make())
+        sim.run(seconds)
+        end = next((f["t"] for f in sim.log if f["robots"]["R1"]["done"]), len(sim.log))
+        left = .1 + n * 3.65
+        ax = fig.add_axes([left / 11, .42 / 3.3, wide / 11, wide / 2 / 3.3])
+        ax.unit = wide / 18 * 72
+        viz.draw_world(ax, sim.world, (-.5, 0, 17.5, 9))
+        for s in _against(sim).values():
+            ax.add_patch(Rectangle((s.b[0] - .5, s.b[1] - .5), 1, 1, fc=PERSON, alpha=.38, ec="none", zorder=2.8))
+        ax.plot(*_smooth(sim, 0, end)[:, :2].T, c=EGO, lw=3.2, solid_capstyle="round", zorder=5)
+        ax.add_patch(Rectangle((7.68, 1.68), .64, .64, fc="#3b3a36", ec=PAPER, lw=1, zorder=6))
+        for sign in (1, -1):
+            ax.plot([7.8, 8.2], [2 - .2 * sign, 2 + .2 * sign], c=PAPER, lw=.9, zorder=7)
+        for cell, label, style in (("S", "start", {"marker": "o", "mfc": EGO, "mec": PAPER}), ("G", "goal", {"marker": "s", "mfc": PAPER, "mec": EGO, "mew": 2})):
+            x, y = sim.world.stations[cell]
+            ax.text(x + .65, y, label, fontsize=7.5, color=INK, va="center", zorder=9)
+            ax.plot(x, y, ms=8, zorder=8, **style)
+        done, wrong = end < len(sim.log), len(_against(sim))
+        fig.text(left / 11, .845, TITLES[who], fontsize=11, weight="bold", color=INK, va="top")
+        fig.text(left / 11, .03, (f"There in {end * TICK:.0f} s" if done else f"Not there after {seconds} s")
+                 + (f", with {wrong} steps against the rule." if wrong else ", no step against the rule."), fontsize=9.5, color=INK, va="bottom")
+        fig.text(left / 11, .765, ("reads the new line and searches again", "has never seen the new line",
+                                   "every step is checked against the new line")[n], fontsize=9, color=SOFT, va="top")
+    fig.savefig(HERE / "detour.png")
+
+
+TITLES = {"rules": "Rules (search)", "network": "Network alone", "network + guard": "Network, rulebook as guard"}
 GIF_SEED, GIF_FIRST, GIF_LAST, GIF_CENTRE = 0, 0, 60, (20, 12)
 SUB, SPAN, WIDE = 4, (17.0, 12.5), 4.9        # pictures per tick, metres shown, inches per panel
 
@@ -75,9 +113,8 @@ def _smooth(sim, first, last):
     return np.stack([np.convolve(c, kernel, "same") for c in raw.T], 1)[8:-8]
 
 
-def _against(sim, case):
+def _against(sim):
     """Ticks at which a step starts that the new line speaks against."""
-    from saplan.facts import against_lane
     return {s.t0: s for f in sim.log for s in f["robots"]["R1"]["steps"][:1] if s.t0 == f["t"] and against_lane(sim.world, sim.robots[0], s)}
 
 
@@ -113,19 +150,19 @@ def gif(seed=GIF_SEED, first=GIF_FIRST, last=GIF_LAST, centre=GIF_CENTRE, every=
     sims = [simulate(case, who, seed, last * TICK + 3) for who in ("network", "network + guard")]
     paths = [_smooth(sim, first, last) for sim in sims]
     vetoes = [[], [(t, "not allowed: " + sims[1].book.rules[why]["why"]) for t, *_, why in sims[1].planner.log if why == "travel_direction"]]
-    wrong = [_against(sim, case) for sim in sims]
+    wrong = [_against(sim) for sim in sims]
     height, width, images = WIDE * SPAN[1] / SPAN[0] + 1.5, 2 * WIDE + .5, []
     for at in range(0, (last - first) * SUB, every):
         i, k = first + at // SUB, at % SUB
         fig = plt.figure(figsize=(width, height), dpi=92, facecolor=PAPER)
         fig.text(.15 / width, 1 - .12 / height, "New rule, added after training: never drive against the lane", fontsize=13, weight="bold", color=INK, va="top")
         fig.text(1 - .15 / width, 1 - .15 / height, f"{i * TICK + k * TICK / SUB:.0f} s", fontsize=10, color=SOFT, va="top", ha="right")
-        for n, title in enumerate(("Network alone", "Network, rulebook as guard")):
+        for n, title in enumerate(list(TITLES.values())[1:]):
             _panel(fig, .15 + n * (WIDE + .2), sims[n], paths[n], i, k, first, centre, title, wrong[n], vetoes[n])
         images.append(viz.render(fig))
     viz.save(images, HERE / "side_by_side.gif", TICK / SUB * every / 2)
 
 
 if __name__ == "__main__":
-    for name in sys.argv[1:] or ["chart", "gif"]:
+    for name in sys.argv[1:] or ["chart", "detour", "gif"]:
         globals()[name]()
