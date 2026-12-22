@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Same planner? Python against JavaScript</title>
+<link rel="stylesheet" href="style.css">
+<body class="proof">
+<main>
+  <h1>Same planner?</h1>
+  <p>The playground runs a JavaScript port of the Python planner. This page drives fixed cases with it and compares every
+    tick with what Python drove: position, heading, planned steps and times, length of the reserved part and of the
+    forecast, number of places searched, and which rules mattered. The dice differ between the two languages, so in the
+    last four cases the people are replayed from the Python run.</p>
+  <table>
+    <thead><tr><th>Case<th>Driven<th>Moments<th>Same<th>Per plan</thead>
+    <tbody id="rows"></tbody>
+  </table>
+  <p id="verdict" aria-live="polite">Running.</p>
+  <h2>Does it ever touch anybody?</h2>
+  <p>Not proven, only counted: 300 random runs of four minutes in the shared warehouse, with the complete rulebook. Everybody's
+    true position is used, not what the robot believed. It takes about a minute.</p>
+  <p><button id="count" type="button">Count</button> <span id="counted" aria-live="polite"></span></p>
+  <p><a href="index.html">Back to the playground</a></p>
+</main>
+<script src="data.js"></script>
+<script src="expected.js"></script>
+<script src="world.js"></script>
+<script src="rules.js"></script>
+<script src="search.js"></script>
+<script src="people.js"></script>
+<script src="sim.js"></script>
+<script src="check.js"></script>
+<script>
+  const rows = document.getElementById("rows"), verdict = document.getElementById("verdict");
+  let failed = 0;
+  (function next(i) {
+    if (i === EXPECTED.length) {
+      verdict.textContent = failed ? failed + " of " + i + " cases differ." : "All " + i + " cases are the same, tick by tick.";
+      verdict.className = failed ? "bad" : "good";
+      return;
+    }
+    const row = rows.insertRow(), cell = text => { const td = row.insertCell(); td.textContent = text; return td; };
+    cell(EXPECTED[i].title);
+    setTimeout(() => {
+      const r = checkCase(EXPECTED[i]);
+      if (r.got) {
+        failed++;
+        cell("");
+        cell(r.compared);
+        cell("no, from " + r.tick * TICK + " s on").className = "bad";
+        console.error(EXPECTED[i].title, "expected", JSON.stringify(r.expected), "got", JSON.stringify(r.got));
+      } else {
+        cell(r.cells + " cells");
+        cell(r.compared);
+        cell("yes").className = "good";
+        cell(r.ms.toFixed(2) + " ms");
+      }
+      next(i + 1);
+    }, 30);
+  })(0);
+
+  document.getElementById("count").onclick = function () {
+    const out = document.getElementById("counted"), runs = 300, touched = [];
+    let closest = Infinity, errands = 0;
+    this.disabled = true;
+    (function next(seed) {
+      const until = Date.now() + 40;
+      for (; seed <= runs && Date.now() < until; seed++) {
+        const r = audit(seed, 240);
+        closest = Math.min(closest, r.closest);
+        errands += r.errands;
+        if (r.contacts) touched.push(seed);
+      }
+      const done = seed - 1;
+      out.textContent = `${done} runs, ${(done / 15).toFixed(1)} hours, ${errands} errands: contact in ${touched.length} runs, closest ${Math.round(closest * 100)} cm.`
+        + (touched.length ? ` Seeds: ${touched.join(", ")}.` : "");
+      if (done < runs) setTimeout(next, 0, seed);
+      else out.className = touched.length ? "bad" : "good";
+    })(1);
+  };
+</script>

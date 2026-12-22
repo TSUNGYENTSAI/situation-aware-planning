@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>situation-aware-planning: playground</title>
+<meta name="description" content="A warehouse robot that drives by rules it can explain. Put things in its way, change a rule, and watch the plan change.">
+<meta name="color-scheme" content="light dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23257de0'/%3E%3Cpath d='M25 16 11 9l3 7-3 7z' fill='%23fff'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>A robot that drives by rules it can explain</h1>
+  <a href="https://github.com/TSUNGYENTSAI/situation-aware-planning">situation-aware-planning</a>
+</header>
+<main>
+  <nav id="situations" aria-label="Situations"></nav>
+  <p id="say"><span></span> <button id="try" type="button"></button></p>
+  <section id="stage" aria-label="Warehouse">
+    <div id="now"><span>Why this plan:</span><div id="because"></div><div id="status"></div></div>
+    <div id="map">
+      <canvas id="floor" aria-label="The warehouse from above. Click the floor to drop or remove a box, drag a person to move them."></canvas>
+      <div id="hint" hidden></div>
+    </div>
+    <div id="bar">
+      <div class="group">
+        <button id="play" type="button" class="icon" aria-label="Pause" title="Pause (space)"></button>
+        <button id="step" type="button" class="icon" aria-label="One step" title="One step of half a second (.)"><svg viewBox="0 0 16 16"><path d="M3 3v10l7-5zM11 3h2v10h-2z"/></svg></button>
+        <button id="again" type="button" class="icon" aria-label="Start again" title="Start again (r)"><svg viewBox="0 0 16 16"><path d="M8 3a5 5 0 1 0 5 5h-1.7A3.3 3.3 0 1 1 8 4.7V7l4-3.2L8 .6z"/></svg></button>
+      </div>
+      <div class="seg" id="speed" role="radiogroup" aria-label="Speed"></div>
+      <div class="seg" id="tool" role="radiogroup" aria-label="What a click puts down"></div>
+      <button id="onlyknown" type="button" aria-pressed="false" aria-label="Show only what the robot knows" title="Hide what the robot does not know about"><svg viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M1.2 8S3.7 3.5 8 3.5 14.8 8 14.8 8 12.3 12.5 8 12.5 1.2 8 1.2 8z"/><circle cx="8" cy="8" r="2.2"/></svg><span class="word"> Only what it knows</span></button>
+    </div>
+  </section>
+  <section id="ahead">
+    <h2>How far ahead it looks <output id="look"></output></h2>
+    <canvas id="chart" aria-label="Seconds of plan over the last minute"></canvas>
+    <ul class="legend">
+      <li><i class="solid"></i>reserved</li>
+      <li><i class="dots"></i>forecast</li>
+      <li><i class="ring"></i>may stop here</li>
+      <li><i class="dots people"></i>where it expects people to go</li>
+      <li><i class="seen"></i>in sight</li>
+      <li><i class="box"></i>known</li>
+      <li><i class="box hollow"></i>not noticed yet</li>
+      <li><i class="box gone"></i>remembered, but gone</li>
+    </ul>
+  </section>
+  <aside id="rules" aria-label="Rulebook">
+    <h2>Its rulebook <small><i></i> shapes the plan right now</small></h2>
+    <div id="list"></div>
+    <div id="changes" hidden>
+      <h3>Your change, as it would stand in the files</h3>
+      <pre></pre>
+      <div class="group"><button type="button" id="undo">Undo all</button><button type="button" id="share">Copy link</button></div>
+    </div>
+    <p class="foot">The same planner as the Python one: <a href="check.html">compared tick by tick</a>.</p>
+  </aside>
+</main>
+<script src="data.js"></script>
+<script src="world.js"></script>
+<script src="rules.js"></script>
+<script src="search.js"></script>
+<script src="people.js"></script>
+<script src="sim.js"></script>
+<script src="view.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
