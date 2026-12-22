@@ -1,0 +1,581 @@
+{
+ "seconds": 300,
+ "rows": [
+  {
+   "setting": "all rules",
+   "seed": 0,
+   "jobs": 6,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 5.5,
+   "longest_wait": 5.5
+  },
+  {
+   "setting": "all rules",
+   "seed": 1,
+   "jobs": 8,
+   "contacts": 0,
+   "near": 2,
+   "blocking": 2.0,
+   "longest_wait": 3.0
+  },
+  {
+   "setting": "all rules",
+   "seed": 2,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 7.5,
+   "longest_wait": 26.0
+  },
+  {
+   "setting": "all rules",
+   "seed": 3,
+   "jobs": 9,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 3.0,
+   "longest_wait": 12.5
+  },
+  {
+   "setting": "all rules",
+   "seed": 4,
+   "jobs": 6,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 4.5,
+   "longest_wait": 3.5
+  },
+  {
+   "setting": "all rules",
+   "seed": 5,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 9.5,
+   "longest_wait": 4.0
+  },
+  {
+   "setting": "all rules",
+   "seed": 6,
+   "jobs": 6,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 3.5,
+   "longest_wait": 3.5
+  },
+  {
+   "setting": "all rules",
+   "seed": 7,
+   "jobs": 8,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 6.5,
+   "longest_wait": 4.5
+  },
+  {
+   "setting": "all rules",
+   "seed": 8,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 10.0,
+   "longest_wait": 3.5
+  },
+  {
+   "setting": "all rules",
+   "seed": 9,
+   "jobs": 6,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 16.0,
+   "longest_wait": 7.5
+  },
+  {
+   "setting": "all rules",
+   "seed": 10,
+   "jobs": 9,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 21.0,
+   "longest_wait": 11.0
+  },
+  {
+   "setting": "all rules",
+   "seed": 11,
+   "jobs": 6,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 10.5,
+   "longest_wait": 5.0
+  },
+  {
+   "setting": "all rules",
+   "seed": 12,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 3.5,
+   "longest_wait": 4.0
+  },
+  {
+   "setting": "all rules",
+   "seed": 13,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 1,
+   "blocking": 8.0,
+   "longest_wait": 3.0
+  },
+  {
+   "setting": "all rules",
+   "seed": 14,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 1,
+   "blocking": 1.0,
+   "longest_wait": 4.0
+  },
+  {
+   "setting": "all rules",
+   "seed": 15,
+   "jobs": 5,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 6.0,
+   "longest_wait": 38.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 0,
+   "jobs": 7,
+   "contacts": 3,
+   "near": 3,
+   "blocking": 0,
+   "longest_wait": 3.5
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 1,
+   "jobs": 9,
+   "contacts": 3,
+   "near": 3,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 2,
+   "jobs": 8,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 0,
+   "longest_wait": 28.5
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 3,
+   "jobs": 10,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 4,
+   "jobs": 6,
+   "contacts": 1,
+   "near": 1,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 5,
+   "jobs": 8,
+   "contacts": 5,
+   "near": 5,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 6,
+   "jobs": 6,
+   "contacts": 1,
+   "near": 2,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 7,
+   "jobs": 8,
+   "contacts": 2,
+   "near": 3,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 8,
+   "jobs": 8,
+   "contacts": 1,
+   "near": 1,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 9,
+   "jobs": 7,
+   "contacts": 1,
+   "near": 1,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 10,
+   "jobs": 10,
+   "contacts": 1,
+   "near": 1,
+   "blocking": 2.0,
+   "longest_wait": 2.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 11,
+   "jobs": 7,
+   "contacts": 1,
+   "near": 1,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 12,
+   "jobs": 8,
+   "contacts": 3,
+   "near": 3,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 13,
+   "jobs": 8,
+   "contacts": 1,
+   "near": 1,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 14,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no rules about people",
+   "seed": 15,
+   "jobs": 6,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 0,
+   "longest_wait": 38.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 0,
+   "jobs": 7,
+   "contacts": 2,
+   "near": 2,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 1,
+   "jobs": 8,
+   "contacts": 3,
+   "near": 4,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 2,
+   "jobs": 8,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 0,
+   "longest_wait": 28.5
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 3,
+   "jobs": 9,
+   "contacts": 0,
+   "near": 1,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 4,
+   "jobs": 6,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 5,
+   "jobs": 8,
+   "contacts": 1,
+   "near": 1,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 6,
+   "jobs": 6,
+   "contacts": 1,
+   "near": 1,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 7,
+   "jobs": 8,
+   "contacts": 2,
+   "near": 3,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 8,
+   "jobs": 8,
+   "contacts": 0,
+   "near": 1,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 9,
+   "jobs": 7,
+   "contacts": 2,
+   "near": 2,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 10,
+   "jobs": 9,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 11,
+   "jobs": 6,
+   "contacts": 1,
+   "near": 1,
+   "blocking": 1.0,
+   "longest_wait": 1.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 12,
+   "jobs": 7,
+   "contacts": 1,
+   "near": 2,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 13,
+   "jobs": 8,
+   "contacts": 1,
+   "near": 1,
+   "blocking": 0,
+   "longest_wait": 0.0
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 14,
+   "jobs": 7,
+   "contacts": 1,
+   "near": 2,
+   "blocking": 0.5,
+   "longest_wait": 0.5
+  },
+  {
+   "setting": "no prediction, only slow down",
+   "seed": 15,
+   "jobs": 6,
+   "contacts": 1,
+   "near": 1,
+   "blocking": 0,
+   "longest_wait": 38.0
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 0,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 8.5,
+   "longest_wait": 5.5
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 1,
+   "jobs": 8,
+   "contacts": 0,
+   "near": 2,
+   "blocking": 0,
+   "longest_wait": 3.0
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 2,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 11.5,
+   "longest_wait": 36.5
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 3,
+   "jobs": 9,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 3.0,
+   "longest_wait": 12.5
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 4,
+   "jobs": 6,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 3.5,
+   "longest_wait": 3.5
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 5,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 13.5,
+   "longest_wait": 10.0
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 6,
+   "jobs": 6,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 2.5,
+   "longest_wait": 4.0
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 7,
+   "jobs": 8,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 5.0,
+   "longest_wait": 3.0
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 8,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 9.5,
+   "longest_wait": 3.5
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 9,
+   "jobs": 6,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 16.0,
+   "longest_wait": 7.5
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 10,
+   "jobs": 9,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 19.5,
+   "longest_wait": 11.0
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 11,
+   "jobs": 6,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 14.5,
+   "longest_wait": 5.0
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 12,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 4.5,
+   "longest_wait": 4.0
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 13,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 7.5,
+   "longest_wait": 7.0
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 14,
+   "jobs": 7,
+   "contacts": 0,
+   "near": 1,
+   "blocking": 1.0,
+   "longest_wait": 4.0
+  },
+  {
+   "setting": "no rules about where to stop",
+   "seed": 15,
+   "jobs": 5,
+   "contacts": 0,
+   "near": 0,
+   "blocking": 3.0,
+   "longest_wait": 38.0
+  }
+ ]
+}

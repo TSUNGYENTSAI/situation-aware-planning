@@ -303,7 +303,7 @@ def plan_by_search(sim: Simulation, r: Robot, without=()) -> Plan | None:
     now, running = sim.now, sim._running(r)
     start = (running.b, running.heading, running.t1) if running else (r.cell, r.heading, now)
     con = sim.constraints(r, without)
-    key = (r.goal, frozenset(sim.known), con.map_rules())
+    key = (r.goal, frozenset(sim.known), frozenset(r.outlook.close[-1]), con.map_rules())
     if key not in sim._maps:
         if len(sim._maps) > 60:
             sim._maps.clear()
