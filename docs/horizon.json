@@ -5,13 +5,13 @@
    "scene": "scenes/shared_warehouse.yaml",
    "setting": "fixed, 3 s",
    "seed": 0,
-   "jobs": 6,
+   "jobs": 7,
    "stuck": 0,
    "robots": 1,
-   "blocking": 13.5,
-   "look_mean": 3.2243478260869565,
+   "blocking": 8.5,
+   "look_mean": 3.2246503496503496,
    "look_max": 5.0,
-   "ms_per_plan": 10.856074931604477
+   "ms_per_plan": 21.5560993750114
   },
   {
    "scene": "scenes/shared_warehouse.yaml",
@@ -20,10 +20,10 @@
    "jobs": 8,
    "stuck": 0,
    "robots": 1,
-   "blocking": 12.0,
-   "look_mean": 3.1848591549295775,
-   "look_max": 5.0,
-   "ms_per_plan": 10.918105070013553
+   "blocking": 0,
+   "look_mean": 3.266725352112676,
+   "look_max": 5.5,
+   "ms_per_plan": 27.868481111654546
   },
   {
    "scene": "scenes/shared_warehouse.yaml",
@@ -35,19 +35,19 @@
    "blocking": 11.5,
    "look_mean": 3.1905594405594404,
    "look_max": 5.0,
-   "ms_per_plan": 8.374512431619223
+   "ms_per_plan": 17.788667083368637
   },
   {
    "scene": "scenes/shared_warehouse.yaml",
    "setting": "fixed, 3 s",
    "seed": 3,
-   "jobs": 8,
+   "jobs": 9,
    "stuck": 0,
    "robots": 1,
-   "blocking": 16.5,
-   "look_mean": 3.2059859154929575,
-   "look_max": 5.0,
-   "ms_per_plan": 8.780350833355138
+   "blocking": 3.0,
+   "look_mean": 3.1861702127659575,
+   "look_max": 5.5,
+   "ms_per_plan": 16.633529723330867
   },
   {
    "scene": "scenes/shared_warehouse.yaml",
@@ -56,10 +56,10 @@
    "jobs": 6,
    "stuck": 0,
    "robots": 1,
-   "blocking": 0.5,
-   "look_mean": 3.2604166666666665,
-   "look_max": 5.0,
-   "ms_per_plan": 9.77190048492048
+   "blocking": 3.5,
+   "look_mean": 3.2821180555555554,
+   "look_max": 5.5,
+   "ms_per_plan": 25.88762333325576
   },
   {
    "scene": "scenes/shared_warehouse.yaml",
@@ -69,165 +69,165 @@
    "stuck": 0,
    "robots": 1,
    "blocking": 13.5,
-   "look_mean": 3.1984265734265733,
+   "look_mean": 3.207167832167832,
    "look_max": 4.5,
-   "ms_per_plan": 18.460180069960188
+   "ms_per_plan": 49.16036458336748
   },
   {
    "scene": "scenes/shared_warehouse.yaml",
    "setting": "fixed, 8 s",
    "seed": 0,
-   "jobs": 6,
+   "jobs": 7,
    "stuck": 0,
    "robots": 1,
-   "blocking": 12.0,
-   "look_mean": 7.608506944444445,
-   "look_max": 9.0,
-   "ms_per_plan": 11.44132180508071
+   "blocking": 10.0,
+   "look_mean": 7.4772727272727275,
+   "look_max": 10.5,
+   "ms_per_plan": 28.763152639924858
   },
   {
    "scene": "scenes/shared_warehouse.yaml",
    "setting": "fixed, 8 s",
    "seed": 1,
    "jobs": 8,
-   "stuck": 0,
-   "robots": 1,
-   "blocking": 13.0,
-   "look_mean": 7.258802816901408,
-   "look_max": 10.0,
-   "ms_per_plan": 12.339334443289166
-  },
-  {
-   "scene": "scenes/shared_warehouse.yaml",
-   "setting": "fixed, 8 s",
-   "seed": 2,
-   "jobs": 7,
-   "stuck": 0,
-   "robots": 1,
-   "blocking": 4.5,
-   "look_mean": 7.5078671328671325,
-   "look_max": 10.0,
-   "ms_per_plan": 15.799882986660426
-  },
-  {
-   "scene": "scenes/shared_warehouse.yaml",
-   "setting": "fixed, 8 s",
-   "seed": 3,
-   "jobs": 8,
-   "stuck": 0,
-   "robots": 1,
-   "blocking": 16.5,
-   "look_mean": 7.389964788732394,
-   "look_max": 9.5,
-   "ms_per_plan": 10.558464236673899
-  },
-  {
-   "scene": "scenes/shared_warehouse.yaml",
-   "setting": "fixed, 8 s",
-   "seed": 4,
-   "jobs": 6,
-   "stuck": 0,
-   "robots": 1,
-   "blocking": 2.5,
-   "look_mean": 7.653645833333333,
-   "look_max": 10.0,
-   "ms_per_plan": 10.894610901693037
-  },
-  {
-   "scene": "scenes/shared_warehouse.yaml",
-   "setting": "fixed, 8 s",
-   "seed": 5,
-   "jobs": 7,
-   "stuck": 0,
-   "robots": 1,
-   "blocking": 8.0,
-   "look_mean": 7.45979020979021,
-   "look_max": 9.0,
-   "ms_per_plan": 19.660394166615635
-  },
-  {
-   "scene": "scenes/shared_warehouse.yaml",
-   "setting": "fixed, 20 s",
-   "seed": 0,
-   "jobs": 6,
-   "stuck": 0,
-   "robots": 1,
-   "blocking": 3.5,
-   "look_mean": 15.324652777777779,
-   "look_max": 21.0,
-   "ms_per_plan": 15.94996860997829
-  },
-  {
-   "scene": "scenes/shared_warehouse.yaml",
-   "setting": "fixed, 20 s",
-   "seed": 1,
-   "jobs": 8,
-   "stuck": 0,
-   "robots": 1,
-   "blocking": 13.0,
-   "look_mean": 13.727112676056338,
-   "look_max": 22.0,
-   "ms_per_plan": 18.236572013411205
-  },
-  {
-   "scene": "scenes/shared_warehouse.yaml",
-   "setting": "fixed, 20 s",
-   "seed": 2,
-   "jobs": 7,
-   "stuck": 0,
-   "robots": 1,
-   "blocking": 4.5,
-   "look_mean": 15.024475524475525,
-   "look_max": 22.0,
-   "ms_per_plan": 72.41878076495293
-  },
-  {
-   "scene": "scenes/shared_warehouse.yaml",
-   "setting": "fixed, 20 s",
-   "seed": 3,
-   "jobs": 8,
-   "stuck": 0,
-   "robots": 1,
-   "blocking": 10.5,
-   "look_mean": 14.220950704225352,
-   "look_max": 21.5,
-   "ms_per_plan": 22.187780138337985
-  },
-  {
-   "scene": "scenes/shared_warehouse.yaml",
-   "setting": "fixed, 20 s",
-   "seed": 4,
-   "jobs": 6,
-   "stuck": 0,
-   "robots": 1,
-   "blocking": 2.5,
-   "look_mean": 15.986979166666666,
-   "look_max": 22.0,
-   "ms_per_plan": 16.524529166636057
-  },
-  {
-   "scene": "scenes/shared_warehouse.yaml",
-   "setting": "fixed, 20 s",
-   "seed": 5,
-   "jobs": 7,
-   "stuck": 0,
-   "robots": 1,
-   "blocking": 8.0,
-   "look_mean": 14.715909090909092,
-   "look_max": 21.0,
-   "ms_per_plan": 26.577434651650645
-  },
-  {
-   "scene": "scenes/shared_warehouse.yaml",
-   "setting": "by situation",
-   "seed": 0,
-   "jobs": 6,
    "stuck": 0,
    "robots": 1,
    "blocking": 5.0,
-   "look_mean": 5.592881944444445,
+   "look_mean": 7.380281690140845,
+   "look_max": 10.0,
+   "ms_per_plan": 43.5487455567151
+  },
+  {
+   "scene": "scenes/shared_warehouse.yaml",
+   "setting": "fixed, 8 s",
+   "seed": 2,
+   "jobs": 7,
+   "stuck": 0,
+   "robots": 1,
+   "blocking": 9.5,
+   "look_mean": 7.4571678321678325,
+   "look_max": 10.0,
+   "ms_per_plan": 43.219700138336826
+  },
+  {
+   "scene": "scenes/shared_warehouse.yaml",
+   "setting": "fixed, 8 s",
+   "seed": 3,
+   "jobs": 9,
+   "stuck": 0,
+   "robots": 1,
+   "blocking": 3.0,
+   "look_mean": 7.059397163120567,
+   "look_max": 9.5,
+   "ms_per_plan": 37.97260034664456
+  },
+  {
+   "scene": "scenes/shared_warehouse.yaml",
+   "setting": "fixed, 8 s",
+   "seed": 4,
+   "jobs": 6,
+   "stuck": 0,
+   "robots": 1,
+   "blocking": 4.5,
+   "look_mean": 7.683159722222222,
+   "look_max": 10.0,
+   "ms_per_plan": 44.5160304166105
+  },
+  {
+   "scene": "scenes/shared_warehouse.yaml",
+   "setting": "fixed, 8 s",
+   "seed": 5,
+   "jobs": 7,
+   "stuck": 0,
+   "robots": 1,
+   "blocking": 8.0,
+   "look_mean": 7.458916083916084,
+   "look_max": 9.0,
+   "ms_per_plan": 73.96531249997982
+  },
+  {
+   "scene": "scenes/shared_warehouse.yaml",
+   "setting": "fixed, 20 s",
+   "seed": 0,
+   "jobs": 6,
+   "stuck": 0,
+   "robots": 1,
+   "blocking": 9.0,
+   "look_mean": 15.425347222222221,
+   "look_max": 21.0,
+   "ms_per_plan": 52.94294548667191
+  },
+  {
+   "scene": "scenes/shared_warehouse.yaml",
+   "setting": "fixed, 20 s",
+   "seed": 1,
+   "jobs": 7,
+   "stuck": 0,
+   "robots": 1,
+   "blocking": 21.0,
+   "look_mean": 13.54225352112676,
+   "look_max": 21.0,
+   "ms_per_plan": 54.766677568356194
+  },
+  {
+   "scene": "scenes/shared_warehouse.yaml",
+   "setting": "fixed, 20 s",
+   "seed": 2,
+   "jobs": 7,
+   "stuck": 0,
+   "robots": 1,
+   "blocking": 9.5,
+   "look_mean": 14.493006993006993,
+   "look_max": 22.0,
+   "ms_per_plan": 159.97362034666972
+  },
+  {
+   "scene": "scenes/shared_warehouse.yaml",
+   "setting": "fixed, 20 s",
+   "seed": 3,
+   "jobs": 9,
+   "stuck": 0,
+   "robots": 1,
+   "blocking": 3.0,
+   "look_mean": 13.070921985815604,
+   "look_max": 21.5,
+   "ms_per_plan": 37.89002083338952
+  },
+  {
+   "scene": "scenes/shared_warehouse.yaml",
+   "setting": "fixed, 20 s",
+   "seed": 4,
+   "jobs": 6,
+   "stuck": 0,
+   "robots": 1,
+   "blocking": 4.5,
+   "look_mean": 16.127604166666668,
+   "look_max": 22.0,
+   "ms_per_plan": 46.3979670132782
+  },
+  {
+   "scene": "scenes/shared_warehouse.yaml",
+   "setting": "fixed, 20 s",
+   "seed": 5,
+   "jobs": 7,
+   "stuck": 0,
+   "robots": 1,
+   "blocking": 8.0,
+   "look_mean": 14.687062937062937,
+   "look_max": 21.0,
+   "ms_per_plan": 94.72221416673467
+  },
+  {
+   "scene": "scenes/shared_warehouse.yaml",
+   "setting": "by situation",
+   "seed": 0,
+   "jobs": 6,
+   "stuck": 0,
+   "robots": 1,
+   "blocking": 5.5,
+   "look_mean": 5.500868055555555,
    "look_max": 18.5,
-   "ms_per_plan": 15.773028749972582
+   "ms_per_plan": 70.09892472172699
   },
   {
    "scene": "scenes/shared_warehouse.yaml",
@@ -236,10 +236,10 @@
    "jobs": 8,
    "stuck": 0,
    "robots": 1,
-   "blocking": 13.0,
-   "look_mean": 4.907570422535211,
+   "blocking": 2.0,
+   "look_mean": 5.404929577464789,
    "look_max": 19.0,
-   "ms_per_plan": 17.03518444497604
+   "ms_per_plan": 54.00676985998871
   },
   {
    "scene": "scenes/shared_warehouse.yaml",
@@ -248,22 +248,22 @@
    "jobs": 7,
    "stuck": 0,
    "robots": 1,
-   "blocking": 11.5,
-   "look_mean": 4.719405594405594,
+   "blocking": 7.5,
+   "look_mean": 4.6774475524475525,
    "look_max": 18.0,
-   "ms_per_plan": 15.963563333304288
+   "ms_per_plan": 48.300220833334606
   },
   {
    "scene": "scenes/shared_warehouse.yaml",
    "setting": "by situation",
    "seed": 3,
-   "jobs": 8,
+   "jobs": 9,
    "stuck": 0,
    "robots": 1,
-   "blocking": 7.0,
-   "look_mean": 4.792253521126761,
+   "blocking": 3.0,
+   "look_mean": 4.914007092198582,
    "look_max": 18.5,
-   "ms_per_plan": 13.323395833334265
+   "ms_per_plan": 32.27252333327973
   },
   {
    "scene": "scenes/shared_warehouse.yaml",
@@ -272,10 +272,10 @@
    "jobs": 6,
    "stuck": 0,
    "robots": 1,
-   "blocking": 2.5,
-   "look_mean": 5.943576388888889,
-   "look_max": 19.5,
-   "ms_per_plan": 13.013334096661614
+   "blocking": 4.5,
+   "look_mean": 5.878472222222222,
+   "look_max": 20.5,
+   "ms_per_plan": 15.51970652663537
   },
   {
    "scene": "scenes/shared_warehouse.yaml",
@@ -284,10 +284,10 @@
    "jobs": 7,
    "stuck": 0,
    "robots": 1,
-   "blocking": 6.0,
-   "look_mean": 4.77972027972028,
+   "blocking": 9.5,
+   "look_mean": 4.739510489510489,
    "look_max": 18.5,
-   "ms_per_plan": 14.633162083337083
+   "ms_per_plan": 21.963664445017155
   },
   {
    "scene": "scenes/fleet_storage.yaml",

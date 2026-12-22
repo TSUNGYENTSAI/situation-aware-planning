@@ -7,17 +7,17 @@
    "jobs": 6,
    "contacts": 0,
    "near": 0,
-   "blocking": 5.0,
-   "longest_wait": 8.5
+   "blocking": 5.5,
+   "longest_wait": 5.5
   },
   {
    "setting": "all rules",
    "seed": 1,
    "jobs": 8,
    "contacts": 0,
-   "near": 0,
-   "blocking": 13.0,
-   "longest_wait": 14.5
+   "near": 2,
+   "blocking": 2.0,
+   "longest_wait": 3.0
   },
   {
    "setting": "all rules",
@@ -25,17 +25,17 @@
    "jobs": 7,
    "contacts": 0,
    "near": 0,
-   "blocking": 11.5,
+   "blocking": 7.5,
    "longest_wait": 26.0
   },
   {
    "setting": "all rules",
    "seed": 3,
-   "jobs": 8,
+   "jobs": 9,
    "contacts": 0,
    "near": 0,
-   "blocking": 7.0,
-   "longest_wait": 7.5
+   "blocking": 3.0,
+   "longest_wait": 12.5
   },
   {
    "setting": "all rules",
@@ -43,7 +43,7 @@
    "jobs": 6,
    "contacts": 0,
    "near": 0,
-   "blocking": 2.5,
+   "blocking": 4.5,
    "longest_wait": 3.5
   },
   {
@@ -52,7 +52,7 @@
    "jobs": 7,
    "contacts": 0,
    "near": 0,
-   "blocking": 6.0,
+   "blocking": 9.5,
    "longest_wait": 4.0
   },
   {
@@ -61,8 +61,8 @@
    "jobs": 6,
    "contacts": 0,
    "near": 0,
-   "blocking": 6.5,
-   "longest_wait": 3.0
+   "blocking": 3.5,
+   "longest_wait": 3.5
   },
   {
    "setting": "all rules",
@@ -79,7 +79,7 @@
    "jobs": 7,
    "contacts": 0,
    "near": 0,
-   "blocking": 12.5,
+   "blocking": 10.0,
    "longest_wait": 3.5
   },
   {
@@ -88,8 +88,8 @@
    "jobs": 6,
    "contacts": 0,
    "near": 0,
-   "blocking": 13.0,
-   "longest_wait": 3.5
+   "blocking": 16.0,
+   "longest_wait": 7.5
   },
   {
    "setting": "all rules",
@@ -97,7 +97,7 @@
    "jobs": 9,
    "contacts": 0,
    "near": 0,
-   "blocking": 20.5,
+   "blocking": 21.0,
    "longest_wait": 11.0
   },
   {
@@ -106,35 +106,35 @@
    "jobs": 6,
    "contacts": 0,
    "near": 0,
-   "blocking": 12.0,
-   "longest_wait": 14.5
+   "blocking": 10.5,
+   "longest_wait": 5.0
   },
   {
    "setting": "all rules",
    "seed": 12,
-   "jobs": 6,
+   "jobs": 7,
    "contacts": 0,
    "near": 0,
-   "blocking": 21.5,
-   "longest_wait": 11.0
+   "blocking": 3.5,
+   "longest_wait": 4.0
   },
   {
    "setting": "all rules",
    "seed": 13,
    "jobs": 7,
    "contacts": 0,
-   "near": 0,
-   "blocking": 5.0,
-   "longest_wait": 16.5
+   "near": 1,
+   "blocking": 8.0,
+   "longest_wait": 3.0
   },
   {
    "setting": "all rules",
    "seed": 14,
    "jobs": 7,
    "contacts": 0,
-   "near": 0,
-   "blocking": 6.5,
-   "longest_wait": 4.5
+   "near": 1,
+   "blocking": 1.0,
+   "longest_wait": 4.0
   },
   {
    "setting": "all rules",
@@ -295,17 +295,17 @@
    "jobs": 7,
    "contacts": 2,
    "near": 2,
-   "blocking": 1.5,
-   "longest_wait": 1.5
+   "blocking": 0,
+   "longest_wait": 0.0
   },
   {
    "setting": "no prediction, only slow down",
    "seed": 1,
    "jobs": 8,
-   "contacts": 2,
-   "near": 2,
+   "contacts": 3,
+   "near": 4,
    "blocking": 0,
-   "longest_wait": 5.0
+   "longest_wait": 0.0
   },
   {
    "setting": "no prediction, only slow down",
@@ -337,7 +337,7 @@
   {
    "setting": "no prediction, only slow down",
    "seed": 5,
-   "jobs": 7,
+   "jobs": 8,
    "contacts": 1,
    "near": 1,
    "blocking": 0,
@@ -377,7 +377,7 @@
    "contacts": 2,
    "near": 2,
    "blocking": 0,
-   "longest_wait": 0.5
+   "longest_wait": 0.0
   },
   {
    "setting": "no prediction, only slow down",
@@ -421,8 +421,8 @@
    "jobs": 7,
    "contacts": 1,
    "near": 2,
-   "blocking": 0,
-   "longest_wait": 0.0
+   "blocking": 0.5,
+   "longest_wait": 0.5
   },
   {
    "setting": "no prediction, only slow down",
@@ -436,20 +436,20 @@
   {
    "setting": "no rules about where to stop",
    "seed": 0,
-   "jobs": 6,
+   "jobs": 7,
    "contacts": 0,
    "near": 0,
-   "blocking": 13.5,
-   "longest_wait": 8.5
+   "blocking": 8.5,
+   "longest_wait": 5.5
   },
   {
    "setting": "no rules about where to stop",
    "seed": 1,
    "jobs": 8,
    "contacts": 0,
-   "near": 0,
-   "blocking": 12.0,
-   "longest_wait": 9.5
+   "near": 2,
+   "blocking": 0,
+   "longest_wait": 3.0
   },
   {
    "setting": "no rules about where to stop",
@@ -463,11 +463,11 @@
   {
    "setting": "no rules about where to stop",
    "seed": 3,
-   "jobs": 8,
+   "jobs": 9,
    "contacts": 0,
    "near": 0,
-   "blocking": 16.5,
-   "longest_wait": 10.5
+   "blocking": 3.0,
+   "longest_wait": 12.5
   },
   {
    "setting": "no rules about where to stop",
@@ -475,7 +475,7 @@
    "jobs": 6,
    "contacts": 0,
    "near": 0,
-   "blocking": 0.5,
+   "blocking": 3.5,
    "longest_wait": 3.5
   },
   {
@@ -493,8 +493,8 @@
    "jobs": 6,
    "contacts": 0,
    "near": 0,
-   "blocking": 6.5,
-   "longest_wait": 2.0
+   "blocking": 2.5,
+   "longest_wait": 4.0
   },
   {
    "setting": "no rules about where to stop",
@@ -511,7 +511,7 @@
    "jobs": 7,
    "contacts": 0,
    "near": 0,
-   "blocking": 12.5,
+   "blocking": 9.5,
    "longest_wait": 3.5
   },
   {
@@ -520,8 +520,8 @@
    "jobs": 6,
    "contacts": 0,
    "near": 0,
-   "blocking": 10.0,
-   "longest_wait": 4.0
+   "blocking": 16.0,
+   "longest_wait": 7.5
   },
   {
    "setting": "no rules about where to stop",
@@ -529,7 +529,7 @@
    "jobs": 9,
    "contacts": 0,
    "near": 0,
-   "blocking": 19.0,
+   "blocking": 19.5,
    "longest_wait": 11.0
   },
   {
@@ -538,17 +538,17 @@
    "jobs": 6,
    "contacts": 0,
    "near": 0,
-   "blocking": 13.5,
-   "longest_wait": 14.5
+   "blocking": 14.5,
+   "longest_wait": 5.0
   },
   {
    "setting": "no rules about where to stop",
    "seed": 12,
-   "jobs": 6,
+   "jobs": 7,
    "contacts": 0,
    "near": 0,
-   "blocking": 23.5,
-   "longest_wait": 11.0
+   "blocking": 4.5,
+   "longest_wait": 4.0
   },
   {
    "setting": "no rules about where to stop",
@@ -556,17 +556,17 @@
    "jobs": 7,
    "contacts": 0,
    "near": 0,
-   "blocking": 13.5,
-   "longest_wait": 8.5
+   "blocking": 7.5,
+   "longest_wait": 7.0
   },
   {
    "setting": "no rules about where to stop",
    "seed": 14,
    "jobs": 7,
    "contacts": 0,
-   "near": 0,
-   "blocking": 6.5,
-   "longest_wait": 4.5
+   "near": 1,
+   "blocking": 1.0,
+   "longest_wait": 4.0
   },
   {
    "setting": "no rules about where to stop",

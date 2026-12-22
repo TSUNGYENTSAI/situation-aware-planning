@@ -62,6 +62,26 @@ def test_the_walkway_is_used_only_when_nothing_else_is_left():
     assert all(s.limit <= 0.6 for s in on_it if s.a != s.b)
 
 
+@pytest.mark.parametrize("kind", ["walker", "forklift"])
+@pytest.mark.parametrize("at", [(10, 4), (10, 5), (10, 6)])
+@pytest.mark.parametrize("look", [3.0, 5.0])
+def test_somebody_who_never_leaves_does_not_stop_it_for_ever(kind, at, look):
+    """Waiting must not look cheaper than passing just because the slow part lies beyond the horizon."""
+    import random
+
+    from saplan.people import Mover
+    sim = Simulation({"name": "t", "size": [20, 11], "roads": [{"id": "A", "axis": "x", "at": 4, "span": [0, 19], "walkway": 1}],
+                      "stations": {"S": [2, 3], "G": [17, 3]},
+                      "robots": [{"id": "R1", "at": "S", "heading": "N", "goals": ["G"]}]},
+                     Rulebook(overrides={"horizon.min": look}), explain=False)
+    somebody = Mover("X", kind, at, random.Random(1))
+    somebody.dwell = 10 ** 6
+    sim.movers.append(somebody)
+    sim.run(60)
+    assert sim.robots[0].done == 1
+    assert all(math.dist(pose(f["robots"]["R1"], f["t"])[:2], at) > ROBOT + BODY[kind] for f in sim.log)
+
+
 def test_left_hand_traffic_needs_no_other_code():
     from saplan.world import load_scene
     scene = load_scene("scenes/detour.yaml")

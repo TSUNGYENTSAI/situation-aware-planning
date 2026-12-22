@@ -12,6 +12,7 @@ from .world import BACK, DIRS, World
 
 PREDICT = 8          # ticks a moving person is extrapolated; after that we admit we do not know
 CLOSE = 1.6          # [m] what counts as close to somebody
+MARGIN = 0.04        # [m] added to a body; a forklift in the middle of its lane must not spill into the next one
 KINDS = {"walker": {"speed": 1.1, "body": 0.25, "gap": 0.9}, "forklift": {"speed": 1.0, "body": 0.45, "gap": 2.4}}
 
 
@@ -132,7 +133,7 @@ class Outlook:
                 for cx in range(math.floor(x - 2), math.ceil(x + 2) + 1):
                     for cy in range(math.floor(y - 2), math.ceil(y + 2) + 1):
                         gap = math.hypot(max(abs(cx - x) - .5, 0), max(abs(cy - y) - .5, 0))
-                        if gap < m.body + .08:
+                        if gap < m.body + MARGIN:
                             taken.add((cx, cy))
                         if gap < CLOSE - .5:
                             close.add((cx, cy))
