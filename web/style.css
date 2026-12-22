@@ -67,10 +67,10 @@ main { display: grid; gap: 10px 20px; padding: 0 20px 14px; grid-template-column
 .seg { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--press); }
 .seg button { padding: 5px 11px; border-radius: 6px; font-size: 13px; color: var(--soft); white-space: nowrap; }
 .seg button[aria-checked=true] { background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
-.check { display: inline-flex; align-items: center; gap: 7px; color: var(--ink); cursor: pointer; }
-.check input { margin: 0; }
-.legend li:last-child { margin-left: auto; }
-input[type=checkbox], input[type=range] { accent-color: var(--ego); }
+#onlyknown { margin-left: auto; padding: 7px 12px; border-radius: 8px; font-size: 13px; color: var(--soft); }
+#onlyknown:hover { background: var(--press); }
+#onlyknown[aria-pressed=true] { background: var(--ego-soft); color: var(--ink); }
+input[type=range] { accent-color: var(--ego); }
 
 /* ---- how far ahead ---- */
 #ahead { display: grid; grid-template-columns: 1fr auto; gap: 4px 16px; align-items: baseline; }
@@ -139,6 +139,12 @@ code, pre { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
 
 @media (max-width: 1500px) { .legend { grid-column: 1 / -1; } }
 
+@media (max-height: 800px) and (min-width: 941px) {
+  header { padding: 9px 20px 6px; }
+  main { gap: 7px 20px; padding-bottom: 10px; height: calc(100vh - 44px); min-height: 560px; }
+  #chart { height: 46px; }
+}
+
 /* ---- small screens: the map stays in view while the rules scroll ---- */
 @media (max-width: 940px) {
   header { padding: 12px 14px 8px; flex-wrap: wrap; gap: 2px 16px; }
@@ -154,8 +160,8 @@ code, pre { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
   .icon { width: 36px; height: 38px; }
   .seg button { padding: 8px 9px; }
   .seg .word, #now > span { display: none; }
-  .check { min-height: 30px; }
-  .legend li:last-child { margin-left: 0; }
+  #speed button:first-child { display: none; }
+  #onlyknown { margin-left: 0; padding: 8px 9px; }
   #say { flex-wrap: wrap; gap: 8px; }
   #ahead { padding: 0 14px; }
   .legend { grid-column: 1 / -1; }
@@ -164,6 +170,7 @@ code, pre { font: 12px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monosp
   .rule .head { min-height: 42px; }
   .switch { top: 8px; }
 }
+@media (max-width: 480px) { #onlyknown .word { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
 /* ---- check.html ---- */

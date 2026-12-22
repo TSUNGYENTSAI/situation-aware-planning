@@ -50,7 +50,7 @@ class View {
     // whole pixels per metre, so that neighbouring cells meet exactly
     const fit = Math.min(w / (this.world.w + 0.3), h / (this.world.h + 0.3));
     this.follows = fit < 14;
-    this.px = Math.max(1, Math.floor((this.follows ? Math.max(20, h / (this.world.h + 0.3)) : Math.min(fit, 60)) * dpr));
+    this.px = Math.max(1, Math.floor((this.follows ? Math.max(20, h / (this.world.h + 0.3)) : Math.min(fit, 80)) * dpr));
   }
 
   /** Metres to device pixels; y points up on the floor and down on the screen. */

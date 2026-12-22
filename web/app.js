@@ -408,6 +408,15 @@ function remember() {
   try { history.replaceState(null, "", "#" + out.join("&")); } catch { /* some browsers refuse this for local files */ }
 }
 
+/** The plan without the open rule, in words. The same way at another time leaves nothing orange to see. */
+function instead(other) {
+  const { sim } = app, moves = plan => plan.steps.filter(s => s.t1 > sim.clock && s.a !== s.b), mine = moves(sim.robot), its = moves(other);
+  if (!its.length) return "Without this rule it would stay where it is.";
+  if (mine.map(s => s.b).join() !== its.map(s => s.b).join()) return "Orange: what it would do now without this rule.";
+  const sooner = (mine.at(-1).t1 - its.at(-1).t1) * TICK;
+  return `Without this rule: the same way, ${sooner ? `${Math.abs(sooner)} s ${sooner > 0 ? "sooner" : "later"}` : "but with other timing"}.`;
+}
+
 /** Only what the page itself could have written is taken from the address. */
 function recall() {
   const [id, ...changes] = decodeURIComponent(location.hash.slice(1)).split("&"), patch = {};
@@ -444,8 +453,8 @@ function drawState() {
   const shownRule = app.over || app.open, text = $("list").querySelector(".details .ghost");
   if (text) {
     const rule = app.book.rules.get(app.open), other = why.get(app.open);
-    write(text, rule.off ? "Switched off: as if the line were not in the file." : other ? "Orange: what it would do now without this rule." : why.has(app.open) ? "This rule has just stopped it." : "Right now it would do the same without it.");
-    text.classList.toggle("on", Boolean(other));
+    write(text, rule.off ? "Switched off: as if the line were not in the file." : other ? instead(other) : why.has(app.open) ? "This rule has just stopped it." : "Right now it would do the same without it.");
+    text.classList.toggle("on", text.textContent.startsWith("Orange"));
   }
 }
 
@@ -454,7 +463,7 @@ $("situations").append(...DATA.situations.map((s, i) => make("button", { type: "
 segment($("speed"), [[0.5, "½×"], [1, "1×"], [2, "2×"], [4, "4×"]], app.speed, v => { app.speed = v; });
 segment($("tool"), [["box", '<svg viewBox="0 0 16 16"><path fill="none" stroke="currentColor" stroke-width="1.5" d="M3 3h10v10H3zM5 5l6 6M11 5l-6 6"/></svg><span class="word"> Box</span>', "Click the floor to drop or remove a box"],
   ["person", '<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="4.2" fill="none" stroke="currentColor" stroke-width="3"/></svg><span class="word"> Person</span>', "Click the floor to add a person"]], app.tool, v => { app.tool = v; });
-$("onlyknown").onchange = e => { app.onlyKnown = e.target.checked; };
+$("onlyknown").onclick = () => { app.onlyKnown = !app.onlyKnown; $("onlyknown").setAttribute("aria-pressed", app.onlyKnown); };
 play(true);
 recall();
 requestAnimationFrame(now => { last = now; frame(now); });
