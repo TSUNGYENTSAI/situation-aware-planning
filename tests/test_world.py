@@ -26,6 +26,17 @@ def test_racks_block_the_view():
     assert w.has((4, 5), "blind") and not w.has((1, 5), "blind")
 
 
+def test_what_is_seen_does_not_depend_on_where_the_map_starts():
+    def seen(shift):
+        w = World({"name": "t", "size": [16, 16], "roads": [
+            {"id": "A", "axis": "x", "at": 5 + shift, "span": [shift, 11 + shift], "walkway": 1},
+            {"id": "B", "axis": "y", "at": 5 + shift, "span": [shift, 11 + shift], "lanes": 1}]})
+        return {(a[0] - shift, a[1] - shift, b[0] - shift, b[1] - shift) for a in w.places for b in w.places if w.sees(a, b)}
+    here = seen(0)
+    assert here == seen(1)
+    assert all((c, d, a, b) in here for a, b, c, d in here)
+
+
 def test_every_scene_loads():
     from pathlib import Path
     for path in Path("scenes").glob("*.yaml"):

@@ -6,6 +6,7 @@ used both ways, what can be seen from where, and at which corners somebody could
 """
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -108,10 +109,11 @@ class World:
         return [(cell[0] + dx, cell[1] + dy) for dx in range(-r, r + 1) for dy in range(-r, r + 1)]
 
     def sees(self, a: Cell, b: Cell) -> bool:
-        """Is the straight line from a to b free of racks?"""
-        n = 4 * max(abs(a[0] - b[0]), abs(a[1] - b[1]), 1)
-        return all((round(a[0] + (b[0] - a[0]) * i / n), round(a[1] + (b[1] - a[1]) * i / n)) in self.places
-                   for i in range(n + 1))
+        """Is the straight line from a to b free of racks? A line that only touches a corner is free."""
+        dx, dy = b[0] - a[0], b[1] - a[1]
+        n = 4 * max(abs(dx), abs(dy), 1)
+        return any(all((math.floor(a[0] + dx * i / n + .5 - side * dy), math.floor(a[1] + dy * i / n + .5 + side * dx)) in self.places
+                       for i in range(n + 1)) for side in (1e-6, -1e-6))
 
     def view(self, cell: Cell, reach: float) -> frozenset:
         """All floor cells visible from `cell`."""

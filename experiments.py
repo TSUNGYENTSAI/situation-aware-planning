@@ -1,7 +1,8 @@
-"""Two measurements, written to docs/*.json.
+"""Three measurements, written to docs/*.json.
 
     python experiments.py horizon    the situation decides how far to look, against fixed lengths
     python experiments.py rules      what goes wrong when a group of rules is taken out
+    python experiments.py audit      does the complete rulebook ever touch anybody? Many runs, because it is rare
 """
 from __future__ import annotations
 
@@ -85,7 +86,7 @@ def without(args):
             "blocking": blocking(sim), "longest_wait": max(f["robots"]["R1"]["waited"] for f in sim.log) * TICK}
 
 
-def rules(seconds=300, seeds=16):
+def rules(seconds=300, seeds=32):
     with ProcessPoolExecutor(4) as pool:
         rows = list(pool.map(without, [(label, seed, seconds) for label in WITHOUT for seed in range(seeds)]))
     json.dump({"seconds": seconds, "rows": rows}, open("docs/rules.json", "w"), indent=1)
@@ -93,6 +94,16 @@ def rules(seconds=300, seeds=16):
         r = [x for x in rows if x["setting"] == label]
         print(f"{label:30s}", *(f"{k} {statistics.mean(x[k] for x in r):5.1f} [{min(x[k] for x in r)}-{max(x[k] for x in r)}]  "
                                 for k in ("jobs", "contacts", "near", "blocking", "longest_wait")))
+
+
+def audit(seconds=300, seeds=160):
+    with ProcessPoolExecutor(6) as pool:
+        rows = list(pool.map(without, [("all rules", seed, seconds) for seed in range(seeds)]))
+    out = {"seconds": seconds, "runs": len(rows), "runs with a contact": [r["seed"] for r in rows if r["contacts"]],
+           "runs closer than 15 cm": sum(r["near"] > 0 for r in rows), "jobs": statistics.mean(r["jobs"] for r in rows),
+           "fewest jobs": min(r["jobs"] for r in rows), "longest wait": max(r["longest_wait"] for r in rows)}
+    json.dump(out, open("docs/audit.json", "w"), indent=1)
+    print(out)
 
 
 def horizon(seconds=300, seeds=6):
@@ -110,4 +121,4 @@ def horizon(seconds=300, seeds=6):
 
 
 if __name__ == "__main__":
-    {"horizon": horizon, "rules": rules}[sys.argv[1]]()
+    {"horizon": horizon, "rules": rules, "audit": audit}[sys.argv[1]]()
