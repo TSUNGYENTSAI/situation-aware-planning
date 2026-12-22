@@ -41,6 +41,7 @@ class Robot:
     note: Plan | None = None
     things: set = field(default_factory=set)       # cells where something is known to stand or lie
     outlook: Outlook | None = None                 # where the people it sees will be
+    seen: list = field(default_factory=list)       # the people and forklifts in view
     ledger: dict = field(default_factory=dict)     # rule id -> how much of it this robot has used up so far
 
 
@@ -163,8 +164,8 @@ class Simulation:
         for r in self.robots:
             view = self.world.view(r.cell, self.book["sight"])
             seen |= view
-            visible = [m for m in self.movers if m.cell in view or tuple(map(round, m.pos)) in view]
-            r.outlook = Outlook(self.world, visible, self.now, TICK)
+            visible = [m for m in self.movers if m.cell in view or m.cells() & view]
+            r.seen, r.outlook = visible, Outlook(self.world, visible, self.now, TICK)
         there = set(self.world.boxes) | {tuple(map(round, m.pos)) for m in self.movers if m.still >= long}
         self.last_seen.update(dict.fromkeys(seen & there, self.now))
         old = {c for c in self.known if self.now - self.last_seen[c] > self.book["memory"] / TICK}

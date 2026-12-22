@@ -304,13 +304,13 @@ def close_up(sim, i, frac, pose_now, centre, caption, width=8.4, span=(21.0, 11.
     x, y, _ = pose_now[sim.watch]
     text, up = caption
     if text:
-        up *= 1.25
+        up *= 1.25 if window[1] + .5 < y + 1.25 * up < window[3] - .5 else -1.25
         side = min(max(x, window[0] + 3.6), window[2] - 3.6)
         ax.annotate(text, (x, y + .4 * np.sign(up)), (side, y + up), ha="center", va="center", fontsize=11, weight="bold", color=PAPER,
                     bbox={"boxstyle": "round,pad=.45", "fc": INK, "ec": "none"}, arrowprops={"arrowstyle": "-", "color": INK, "lw": 2}, zorder=20)
     # overview
     w, h = sim.world.size
-    mini = fig.add_axes([1 - 2.12 / width, 1 - (.1 + 2.0 * h / w) / height, 2.0 / width, 2.0 * h / w / height])
+    mini = fig.add_axes([.12 / width, 1 - (.1 + 2.0 * h / w) / height, 2.0 / width, 2.0 * h / w / height])
     mini.set(xlim=(-.5, w - .5), ylim=(-.5, h - .5), xticks=[], yticks=[], facecolor="#8d8a80")
     for place, p in sim.world.places.items():
         mini.add_patch(Rectangle((place[0] - .5, place[1] - .5), 1.02, 1.02, fc=PAPER, ec="none"))
