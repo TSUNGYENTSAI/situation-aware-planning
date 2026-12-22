@@ -127,7 +127,7 @@ def charts():
         ax.set_title(head, fontsize=9.5, weight="bold", loc="left", color=INK, pad=8)
     axes[0].set_yticklabels(names, fontsize=8.5, color=INK)
     fig.text(.012, .92, "What do the rules buy?", fontsize=12.5, weight="bold", color=INK)
-    fig.text(.985, .925, "one robot among people, 16 runs of 5 minutes; bars: mean, line: lowest to highest", fontsize=8, color=SOFT, ha="right")
+    fig.text(.985, .925, f"one robot among people, {len(rows[names[0]])} runs of 5 minutes; bars: mean, line: lowest to highest", fontsize=8, color=SOFT, ha="right")
     fig.savefig("docs/rules.png")
 
 
@@ -177,7 +177,7 @@ def control():
     fig.savefig("docs/control.png")
 
 
-def hero(seed=2, start=92, stop=130):
+def hero(seed=19, start=52, stop=82):
     sim = Simulation("scenes/shared_warehouse.yaml", seed=seed)
     sim.run(stop)
     poses, _ = mpc.drive(sim)

@@ -71,7 +71,7 @@ git clone https://github.com/TSUNGYENTSAI/situation-aware-planning
 cd situation-aware-planning
 pip install -e ".[dev]"
 
-python -m saplan scenes/shared_warehouse.yaml --seed 2 --start 92 --seconds 130 --follow   # writes out/run.gif
+python -m saplan scenes/shared_warehouse.yaml --seed 19 --start 52 --seconds 82 --follow   # writes out/run.gif
 python -m saplan scenes/fleet_warehouse.yaml --watch R9 --seconds 45
 pytest
 ```

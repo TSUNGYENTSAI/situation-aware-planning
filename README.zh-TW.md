@@ -42,7 +42,7 @@
 git clone https://github.com/TSUNGYENTSAI/situation-aware-planning
 cd situation-aware-planning
 pip install -e ".[dev]"
-python -m saplan scenes/shared_warehouse.yaml --seed 2 --start 92 --seconds 130 --follow
+python -m saplan scenes/shared_warehouse.yaml --seed 19 --start 52 --seconds 82 --follow
 ```
 
 接著改 [`rulebook.yaml`](saplan/rulebook.yaml) 裡的一行，再跑一次。

@@ -131,6 +131,38 @@ def test_one_robot_among_people(seed):
     assert sim.robots[0].done >= 2
 
 
+@pytest.mark.parametrize("aisle, road, side", list(itertools.product((9, 10), (4, 5), (-1, 1))))
+def test_somebody_half_hidden_by_a_corner_is_seen(aisle, road, side):
+    """Somebody stops at the edge of a crossing: the centre is behind the rack, the shoulder is not."""
+    import random
+
+    from saplan.people import Mover
+    sim = Simulation({"name": "t", "size": [20, 20], "roads": [
+                          {"id": "A", "axis": "x", "at": road, "span": [0, 19], "walkway": 1},
+                          {"id": "B", "axis": "x", "at": 14, "span": [0, 19]},
+                          {"id": "C", "axis": "y", "at": aisle, "span": [road, 15], "lanes": 1}],
+                      "stations": {"S": [2, 13], "G": [2, road - 1]},
+                      "robots": [{"id": "R1", "at": "S", "heading": "N", "goals": ["G"]}]}, explain=False)
+    somebody = Mover("P", "walker", (aisle + side, road + 2), random.Random(1))
+    somebody.pos = (aisle + .51 * side, road + 2.0)
+    somebody.dwell = 10 ** 6
+    sim.movers.append(somebody)
+    sim.run(40)
+    assert min(math.dist(pose(f["robots"]["R1"], f["t"])[:2], somebody.pos) for f in sim.log) > ROBOT + BODY["walker"]
+
+
+def test_a_forklift_does_not_turn_into_a_robot_that_stands_halfway():
+    import random
+
+    from saplan.people import Mover
+    sim = Simulation("scenes/shared_warehouse.yaml", seed=0, explain=False)
+    truck, robot = Mover("F", "forklift", (27, 14), random.Random(1)), (26.0, 13.25)
+    truck.path = [(26, 14)]
+    for _ in range(4):
+        truck.step(sim.world, [robot], [], TICK)
+        assert math.dist(truck.pos, robot) > ROBOT + BODY["forklift"]
+
+
 def forbidden_waits(sim):
     """Seconds spent standing where the rules say `no_stop`."""
     seconds = 0

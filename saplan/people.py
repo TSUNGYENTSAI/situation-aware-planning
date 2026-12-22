@@ -13,7 +13,9 @@ from .world import BACK, DIRS, World
 PREDICT = 8          # ticks a moving person is extrapolated; after that we admit we do not know
 CLOSE = 1.6          # [m] what counts as close to somebody
 MARGIN = 0.04        # [m] added to a body; a forklift in the middle of its lane must not spill into the next one
-KINDS = {"walker": {"speed": 1.1, "body": 0.25, "gap": 0.9}, "forklift": {"speed": 1.0, "body": 0.45, "gap": 2.4}}
+# gap / side: how much room it keeps ahead / beside itself, from centre to centre
+KINDS = {"walker": {"speed": 1.1, "body": 0.25, "gap": 0.9, "side": 0.75},
+         "forklift": {"speed": 1.0, "body": 0.45, "gap": 2.4, "side": 0.9}}
 
 
 class Mover:
@@ -22,8 +24,13 @@ class Mover:
         self.pos, self.vel = (float(cell[0]), float(cell[1])), (0.0, 0.0)
         self.cell, self.path = cell, []
         self.speed = KINDS[kind]["speed"] * rng.uniform(.8, 1.15)
-        self.body, self.gap = KINDS[kind]["body"], KINDS[kind]["gap"]
+        self.body, self.gap, self.side = (KINDS[kind][k] for k in ("body", "gap", "side"))
         self.dwell, self.blocked, self.still = 0, 0, 0
+
+    def cells(self) -> set:
+        """The floor cells the body is in. Whoever sees one of them sees somebody."""
+        (x, y), b = self.pos, self.body
+        return {(round(x + i), round(y + j)) for i, j in ((0, 0), (b, 0), (-b, 0), (0, b), (0, -b))}
 
     # ---- errands -------------------------------------------------------------------------------------------
     def _likes(self, world: World, a, b, d):
@@ -73,7 +80,7 @@ class Mover:
         for (ox, oy) in others:
             dx, dy = ox - self.pos[0], oy - self.pos[1]
             along, side = (dx * tx + dy * ty) / n, abs(dx * ty - dy * tx) / n
-            if 0 < along < self.gap and side < .75:
+            if 0 < along < self.gap and side < self.side:
                 return True
         return False
 
