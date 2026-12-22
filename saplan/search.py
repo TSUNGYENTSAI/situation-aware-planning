@@ -83,9 +83,9 @@ class Moves:
         return self.cache[key]
 
 
-def cost_to_go(con, goal):
+def cost_to_go(con, goal, moves=None):
     """What is still ahead of every (cell, heading), under the same prices. Judges plans beyond their end."""
-    moves, back = Moves(con), {}
+    moves, back = moves or Moves(con), {}
     for cell in con.world.places:
         for h in DIRS:
             for s, price, _ in moves(cell, h):
