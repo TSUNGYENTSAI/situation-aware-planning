@@ -1,7 +1,7 @@
 """Drives around in training buildings and writes down, at every decision, what the robot saw and what the rules would do.
 
-    python -m learn.collect 0 400            round 0: the rules drive (with now and then a random move, to see mistakes)
-    python -m learn.collect 1 150            round 1, 2, ...: the network drives, the rules only say what they would do
+    python -m learn.collect 0 600            round 0: the rules drive (with now and then a random move, to see mistakes)
+    python -m learn.collect 1 200            round 1: the network drives, the rules only say what they would do
 """
 from __future__ import annotations
 

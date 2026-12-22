@@ -56,6 +56,7 @@ def by_dice(sim, r):
 
 
 def trained(path, guarded=False):
+    """Weights that are not in the repo: `python -m learn.train` and `python -m learn.train without_satnav` make them."""
     return lambda: driver(guarded, DATA / path)
 
 
@@ -97,7 +98,17 @@ def evaluate(seeds, done=(), workers=3):
     """Everybody in every case, then the controls. Yields the rows bit by bit; skips the (case, driver) pairs in `done`."""
     for case, drivers in PLAN:
         with ProcessPoolExecutor(workers) as pool:
-            yield list(pool.map(one, [(case, d, s) for d in drivers if (case, d) not in done for s in range(seeds)], chunksize=2))
+            yield list(pool.map(one, [(case, d, s) for d in drivers if (case, d) not in done and there(d) for s in range(seeds)], chunksize=2))
+
+
+def there(who):
+    """Two controls need weights that are only there after training."""
+    file = {"network, before DAgger": "round0.pt", "network, no satnav": "without_satnav.pt",
+            "network, no satnav + guard": "without_satnav.pt"}.get(who)
+    if file and not (DATA / file).exists():
+        print(f"{who}: skipped, {DATA / file} is made by training")
+        return False
+    return True
 
 
 def audit(seeds, workers=3):
@@ -124,7 +135,7 @@ def touched(r):
 
 COLUMNS = {"jobs": lambda r: r["jobs"], "steps against a rule": lambda r: r["wrong steps"],
            "of these the new line": lambda r: r["against"].get(r["case"]), "overruled": lambda r: sum(r.get("overruled", {}).values()),
-           "seconds without progress": lambda r: r["stuck"], "seconds standing in the way": lambda r: r["no_stop"]}
+           "seconds without progress": lambda r: r["stuck"], "seconds standing where it should not": lambda r: r["no_stop"]}
 
 
 def table(rows):
@@ -149,7 +160,8 @@ def table(rows):
 
 
 def timing(seeds=4):
-    """Milliseconds for one decision (ticks in the middle of a step are not counted)."""
+    """Milliseconds per call of the planner: twice a second for the search, which plans again in the middle of a step.
+    The network only decides when a step is over, so its calls in the middle of a step are left out."""
     found = {}
     for who, inner in {"rules, as in saplan": plan_by_search, "rules, map kept up to date": rules, "network": driver(),
                        "network + guard": driver(guarded=True)}.items():
@@ -158,7 +170,7 @@ def timing(seeds=4):
         def planner(sim, r, without=()):
             begin = time.perf_counter()
             plan = inner(sim, r, without)
-            if not sim._running(r):
+            if not (isinstance(inner, Driver) and sim._running(r)):
                 times.append(1000 * (time.perf_counter() - begin))
             return plan
 

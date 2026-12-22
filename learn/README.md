@@ -28,25 +28,33 @@ The guard is about 45 lines ([`drivers.py`](drivers.py)). It names no situation 
 
 Seeds, one building and the size of the crowd were never seen in training. Every run is 4 minutes. The range in brackets is the 95 % range of the mean.
 
-| | jobs done | compared with the rules, same seeds | steps against a rule | runs with a contact |
-|---|---|---|---|---|
-| **The building it was trained in** | | | | |
-| rules | 5.1 | | 0 | 0 of 240 |
-| network | 5.0 | −0.1 (−0.2 to +0.1) | 1.4 (1.0 to 1.7) | 3 of 240 |
-| network + guard | 5.0 | −0.1 (−0.3 to +0.1) | 0 | 0 of 240 |
-| **A building it has never seen** | | | | |
-| rules | 4.7 | | 0 | 0 of 240 |
-| network | 4.3 | −0.4 (−0.7 to −0.1) | 1.9 (1.6 to 2.3) | 4 of 240 |
-| network + guard | 4.4 | −0.2 (−0.5 to 0.0) | 0 | 0 of 240 |
-| **Twice the people** | | | | |
-| rules | 4.2 | | 0 | 0 of 240 |
-| network | 4.0 | −0.2 (−0.3 to −0.1) | 2.4 (2.0 to 2.8) | 1 of 240 |
-| network + guard | 4.1 | −0.1 (−0.3 to 0.0) | 0 | 0 of 240 |
+| | jobs done | compared with the rules, same seeds | steps that break a rule | seconds stuck | seconds standing where it should not | runs with a contact |
+|---|---|---|---|---|---|---|
+| **The building it was trained in** | | | | | | |
+| rules | 5.1 | | 0 | 4 (1 to 10) | 8 (6 to 10) | 0 of 240 |
+| network | 5.0 | −0.1 (−0.2 to +0.1) | 1.4 (1.0 to 1.7) | 3 (0 to 8) | 9 (6 to 11) | 3 of 240 |
+| network + guard | 5.0 | −0.1 (−0.3 to +0.1) | 0 | 3 (0 to 7) | 9 (7 to 11) | 0 of 240 |
+| **A building it has never seen** | | | | | | |
+| rules | 4.7 | | 0 | 11 (6 to 16) | 10 (8 to 13) | 0 of 240 |
+| network | 4.3 | −0.4 (−0.7 to −0.1) | 1.9 (1.6 to 2.3) | 15 (10 to 22) | 14 (12 to 17) | 4 of 240 |
+| network + guard | 4.4 | −0.2 (−0.5 to 0.0) | 0 | 14 (9 to 20) | 15 (12 to 18) | 0 of 240 |
+| **Twice the people** | | | | | | |
+| rules | 4.2 | | 0 | 5 (2 to 10) | 15 (12 to 17) | 0 of 240 |
+| network | 4.0 | −0.2 (−0.3 to −0.1) | 2.4 (2.0 to 2.8) | 4 (2 to 7) | 19 (16 to 22) | 1 of 240 |
+| network + guard | 4.1 | −0.1 (−0.3 to 0.0) | 0 | 4 (2 to 8) | 21 (18 to 25) | 0 of 240 |
 
-Jobs and steps: 40 runs per line. Contacts: 240 runs per line, because they are rare. A contact is touching a person, a forklift or a thing while moving, checked against where everything really was.
+Contacts rest on 240 runs per line, because they are rare; everything else rests on 40.
+
+- *Steps that break a rule:* a `forbid`, or a `limit` it is too fast for, given what the robot knew when it started the step.
+- *Seconds stuck:* no closer to the goal than before for more than 20 s, standing or driving in circles.
+- *Seconds standing where it should not:* in a junction, on a crossing, in a one-lane aisle or facing traffic (`no_stop`).
+- *Contact:* touching a person, a forklift or a thing while moving, checked against where everything really was.
+
+What this says:
 
 - **In the building it knows, the network is as good as its teacher.** In the new building it does 8 % fewer jobs, in the crowd 5 %.
-- **It makes few mistakes, but it makes them everywhere.** One decision in 140 breaks a rule in the known building, one in 85 in the crowd. Only 11 of 40 runs in the known building were without a mistake. In 8 of 720 runs it drove into a box that it knew about. It never touched a person. The rules and the guarded network had no contact in 720 runs each; that difference is unlikely to be luck (p < 0.01).
+- **It makes few mistakes, but it makes them everywhere.** One decision in 140 breaks a rule in the known building, one in 85 in the crowd. Only 11 of 40 runs in the known building were without a mistake. In 8 of 720 runs it drove into a box, each time a box that the robot had already seen. It never touched a person. The rules and the guarded network had no contact in 720 runs each; that difference is unlikely to be luck (p < 0.01).
+- **It stops in the wrong places more often than the rules, and the guard does not cure that.** In the new building and in the crowd both learned drivers stand about 4 to 6 seconds longer per run where stopping is not allowed. The guard enforces `forbid` and `limit`. For `no_stop` it only checks that the robot can still get to a good place, not that it goes there.
 - **The guard is cheap.** It overrules the network one to two times per run, and costs no jobs compared with the network alone.
 - **The network does add something.** Without any learning, "drive towards the goal" with the same guard does 4.0 jobs in the known building, 1.1 fewer than the rules. Without the guard it touches somebody or something in 40 of 40 runs.
 
@@ -58,7 +66,7 @@ The grey bars are the same drivers under the old rulebook, counted against the n
 
 - **A new `forbid` or a new `limit`:** the guarded network follows from the first step, without training. Obeying the first one costs it half a job per run, the same as the rules. The network alone goes on as before. Of course it does: nobody told it.
 - **A new price:** the guard does nothing. It only looks at what is not allowed, and a price allows everything. The search follows this change as well.
-- **Obeying is not the same as knowing what to do.** In the warehouse, the guarded network keeps up with the rules because the clutter is gone after 30 to 80 seconds. In many of the runs we looked at, it just moves about in front of the box until then. If nobody takes the box away, it never arrives (picture at the top; we stopped after 2 minutes).
+- **Obeying is not the same as knowing what to do.** In the warehouse, the guarded network keeps up with the rules because the clutter is gone after 30 to 80 seconds. In many of the runs we looked at, it just moves about in front of the box until then. If nobody takes the box away, it does not arrive: the picture at the top shows one minute, and after two minutes it was still there.
 
 ![Side by side: the same moment with the network alone and with the guard. Somebody stands in the lane. The network alone passes on the wrong side of the road; the guarded one backs up, waits and takes another way. Both arrive.](side_by_side.gif)
 
@@ -81,13 +89,13 @@ It picked up all of them to a large part. What depends only on the place is lear
 ## What the numbers do not show
 
 - **The network cannot win this comparison.** It copies the planner it is compared with, so "as good as the rules" is the most it can reach. On runs it was not trained on it agrees with its teacher in 92 % of the decisions. That says nothing about networks that learn from real driving.
-- **"0 steps against a rule" is not a discovery.** The guard asks the same questions as the judge, so it has to be zero. What we measured is what the guard costs, and that the contacts disappear with it.
+- **"0 steps against a rule" is not a discovery.** The guard asks the same questions as the judge, so it has to be zero. (`no_stop` is not in that column; see above.) What we measured is what the guard costs, and that the contacts disappear with it.
 - **This is not end to end from pixels.** Lanes, crossings and people are handed to the network as such. Seeing them is a problem of its own, and here it is assumed away.
 - **The satnav helps.** Trained with only the direction and distance to the goal, the network still does 4.7 jobs in the known building, but 3.8 instead of 4.3 in the new one.
 - **DAgger made no difference that we could measure** (5.2 jobs and 1.2 wrong steps before, 5.0 and 1.4 after, 40 runs each). Plain copying was already enough here.
-- **Everybody has the same protective stop.** The simulator makes any robot stand still when somebody steps onto the piece of floor it is entering. The plain network has it too.
+- **Everybody has the same protective stop.** The simulator makes any robot stand still when somebody steps onto the piece of floor it is entering. In the known building it does so 7 times per run for the rules and for the network, and 4 times for the guarded network. Without it the network had a contact in 2 of 40 runs, one of them with a forklift.
 - **One new building** was tested, drawn by hand. The people are simulated, and polite: they stop or walk around the robot.
-- **Time:** one decision of the network takes 0.9 ms, with the guard 1.4 ms on average and 5 ms at worst (4 runs). The search takes 0.3 ms in most cases but up to 430 ms when the map has changed (120 ms if only the changed part is redone, as we do here). The search is plain Python and the network is not, so this is about steadiness, not about speed.
+- **Time** (4 runs): one decision of the network takes about 1 ms, with the guard 1.6 ms on average and 6 ms at worst. The search takes 0.2 ms in most cases, but 135 ms or more in one case out of twenty, when the map has changed. Redoing only the changed part of the map, as this folder does, brings that down to 24 ms. The search is plain Python and the network is not, so this is about steadiness, not about speed.
 
 ## Try it
 
@@ -96,9 +104,11 @@ pip install -e ".[dev,learn]"            # the second extra is PyTorch
 pytest tests/test_learn.py               # uses the weights in this folder
 
 python -m learn.figures detour           # the picture at the top, from scratch
-python -m learn.evaluate table           # the stored results; `40` instead of `table` measures what is missing
+python -m learn.evaluate table           # the stored results
 python -m learn.train                    # collect and train again; 17 minutes here, on a laptop GPU
 ```
+
+To measure again, delete `results.json` and run `python -m learn.evaluate 40` and `python -m learn.evaluate audit 200`. Two of the controls (before DAgger, without satnav) need weights that are not in the repository. `python -m learn.train` and then `python -m learn.train without_satnav` make them; without them, these controls are skipped.
 
 | File | What is in it |
 |---|---|

@@ -135,8 +135,8 @@ def _panel(fig, left, sim, paths, i, k, first, centre, title, wrong, vetoes):
     x, y = paths[at, :2]
     says = next((text for t, text in vetoes if 0 <= i - t < 7), None)
     if says:
-        side = min(max(x, x0 + 4.8), x0 + SPAN[0] - 4.8)
-        ax.annotate(says, (x, y - .4), (side, y - 1.7), ha="center", va="center", fontsize=9, weight="bold", color=PAPER, zorder=20,
+        side = 1 if x + 10 < x0 + SPAN[0] else -1                              # beside the robot, where the racks are
+        ax.annotate(says, (x + .5 * side, y), (x + 5.6 * side, y), ha="center", va="center", fontsize=9, weight="bold", color=PAPER, zorder=20,
                     bbox={"boxstyle": "round,pad=.4", "fc": INK, "ec": "none"}, arrowprops={"arrowstyle": "-", "color": INK, "lw": 1.6})
     count = sum(first <= t <= i for t in wrong)
     fig.text(left / w, (.62 + box + .1) / h, title, fontsize=12, weight="bold", color=INK, va="bottom")
