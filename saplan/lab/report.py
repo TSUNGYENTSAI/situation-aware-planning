@@ -14,7 +14,7 @@ from ..search import TICK
 from ..world import World
 from . import floor
 from .days import FUTURE, SIDES, weigh
-from .measure import MEASURES
+from .measure import BRAKE, MEASURES, REACT
 
 LIGHT = {"page": "#f7f6f3", "card": viz.PAPER, "ink": viz.INK, "soft": "#5f5e5a", "faint": "#8f8f89", "line": "#dddcd6",
          "tint": "#e6f0fc", "old": viz.OTHER, "new": viz.EGO, "good": "#2b7a4b", "bad": "#c22f30", "warn": "#b0560f",
@@ -171,7 +171,9 @@ def _needs(study):
     return (f'<h2>Does it keep what we require?</h2><div class="card"><table class="needs"><thead><tr><th></th><th>Requirement</th><th class="n">Today</th>'
             f'<th class="n">With the change</th><th>How sure</th></tr></thead>{"".join(rows)}</table></div>'
             f'<p class="soft small" style="margin-top:8px">Both rulebooks drove the same {n} random days. “How sure” is the share of 4,000 '
-            f'other draws of these days that would say the same; {study["wanted"]["sure"]} % is needed. No number of days can prove a “never”.</p>')
+            f'other draws of these days that would say the same; {study["wanted"]["sure"]} % is needed. No number of days can prove a “never”. '
+            f'“Too late to stop”: when they come into view, they are closer than a loaded robot needs to brake ({REACT} s to react, {BRAKE} m/s²). The simulated '
+            f'robot stops at once, so this need not end in a contact.</p>')
 
 
 def _need(f, tone, word, text, css=""):
