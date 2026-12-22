@@ -136,3 +136,17 @@ def test_a_rulebook_that_cannot_do_the_job_is_rejected_without_driving():
     assert result["verdict"] == "reject" and "sample" not in result
     assert result["lost"] and all(rules == ["narrow_aisles_closed"] for rules in result["lost"].values())
     assert "narrow_aisles_closed" in report.page(result)
+
+
+def test_the_example_proposals_are_written_correctly():
+    from pathlib import Path
+    files = [p for p in Path("proposals").glob("*.yaml") if p.name != "requirements.yaml"]
+    assert len(files) >= 6
+    for file in files:
+        assert not check.wording(change.load(file).books(load_scene("scenes/shared_warehouse.yaml"))[1].data), file
+
+
+def test_a_change_can_be_judged_on_other_days():
+    wanted = {"days": {"scene": DETOUR, "seconds": 45, "number": 1, "examined": 1}, "sure": 95, "requirements": []}
+    result = study(change.load("proposals/walkway-price.yaml"), wanted, first=7, workers=1)
+    assert [d["seed"] for d in result["sample"].today] == [7] and "numbers 7 to 7" in report.page(result)

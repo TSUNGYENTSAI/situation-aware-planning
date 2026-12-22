@@ -73,8 +73,8 @@ def survey(rulebook: change.Change, wanted: dict, take_out=False, number=None, w
     return {**out, "seconds": time.perf_counter() - begin}
 
 
-def study(proposal: change.Change, wanted: dict, number=None, workers=WORKERS) -> dict:
-    """Everything the report shows, as plain data."""
+def study(proposal: change.Change, wanted: dict, number=None, workers=WORKERS, first=0) -> dict:
+    """Everything the report shows, as plain data. `first`: a change found by looking at some days is judged on others."""
     begin, plan = time.perf_counter(), wanted["days"]
     scene, ticks = load_scene(plan["scene"]), round(plan["seconds"] / TICK)
     today, proposed = proposal.books(scene)
@@ -83,9 +83,9 @@ def study(proposal: change.Change, wanted: dict, number=None, workers=WORKERS) -
     out = {"change": proposal, "scene": scene, "books": (today, proposed), "wrong": wrong, "lost": lost, "wanted": wanted}
     if wrong or lost:
         return {**out, "verdict": "reject", "reason": "", "seconds": time.perf_counter() - begin}
-    seeds = range(number or plan["number"])
+    seeds = range(first, first + (number or plan["number"]))
     with ProcessPoolExecutor(workers, initializer=_sit_down, initargs=(proposal, scene)) as pool:
-        driven = list(pool.map(_day, [(seed, side, ticks, seed < plan["examined"]) for seed in seeds for side in days.SIDES]))
+        driven = list(pool.map(_day, [(seed, side, ticks, seed - first < plan["examined"]) for seed in seeds for side in days.SIDES]))
         alive = list(pool.map(_alive, [(seed, side, ticks) for seed in list(seeds)[:2] for side in days.SIDES]))
         moments = [m for d in driven for m in d.pop("moments")]
         sample, sure = verdict.Sample(driven[::2], driven[1::2]), wanted["sure"]
@@ -96,7 +96,7 @@ def study(proposal: change.Change, wanted: dict, number=None, workers=WORKERS) -
         weights = {f.measure for f in findings if f.status == "broken"} | set(proposal.aim or ())
         chosen = days.telling(moments, weights)
         films = list(pool.map(_replay, [m for _, m in chosen]))
-    return {**out, "verdict": said, "reason": reason, "sample": sample, "findings": findings, "aim": aim, "moments": moments,
+    return {**out, "first": first, "verdict": said, "reason": reason, "sample": sample, "findings": findings, "aim": aim, "moments": moments,
             "weights": weights,
             "cards": [(kind, m, film) for (kind, m), film in zip(chosen, films)],
             "asked": sum(d["asked"] for d in driven), "differed": sum(d["differed"] for d in driven),

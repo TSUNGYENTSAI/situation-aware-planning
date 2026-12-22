@@ -35,7 +35,7 @@ A language model could write this file from the request. It would not have to be
 happens on the simulated floor, whether the line is accepted. (This is not built here. A new fact is Python code, so
 that part still needs somebody who reads code.)
 
-## Five examples
+## Six examples
 
 Every verdict below comes out of the runs, not out of the plan. Those with numbers rest on 260 random days, 17 hours of
 driving, under each of the two rulebooks (`--days 260`, about six minutes).
@@ -47,9 +47,11 @@ driving, under each of the two rulebooks (`--days 260`, about six minutes).
 | "It keeps stopping on the main roads. Let it wait somewhere else." | new rule `no_stop` where `on_main_road`, and a [new fact](../proposals/new_facts.py) of 3 lines | **Accept** | 22 % less standing on main roads, and nothing on the list breaks |
 | "I don't want to see it on the walkway. Make that cost a lot more." | `walkway`: `cost: 1` → `cost: 5` | **Changes nothing** | it never drove there to begin with: the price already ranks above any amount of saved time |
 | "Nobody gets past it in the narrow aisles. Can it stay out?" | new rule `forbid` where `in_narrow_aisle`, new fact of 3 lines | **Reject**, before driving | stations S3 to S6 could not be served any more |
+| "Five times an hour it comes upon somebody too late to stop. Can it be more careful before crossings?" | new rule `limit: 0.8` where `onto_a_crossing`, new fact of 3 lines | **Not decided** | a third fewer late sightings (4.3 → 2.9 per hour) for 3 % fewer jobs, but on one day it stood still for 62 s, and 60 is the limit |
 
-Two reports to open: [full speed round corners](rule-lab/full-speed-round-corners.html) and
-[no waiting on the main roads](rule-lab/no-waiting-on-main-roads.html). GitHub shows them as text; download them first.
+Three reports to open: [full speed round corners](rule-lab/full-speed-round-corners.html),
+[no waiting on the main roads](rule-lab/no-waiting-on-main-roads.html) and
+[slow down before a crossing](rule-lab/slow-onto-crossings.html). GitHub shows them as text; download them first.
 
 The first one is the reason to have a lab. More work done, and not one contact in 260 days: on those two numbers it would
 have passed. What gives it away is how often somebody steps into view closer than a loaded robot needs to brake.
@@ -58,10 +60,16 @@ The third one shows why "not decided" is a verdict. By default the lab drives 32
 those it looked as if people were seen too late more often (3.3 → 4.7 per hour), and the report said that about 260 days
 would settle it. They did: 4.8 → 4.8 (the 32 days are part of the 260). The other verdicts were the same after 32 days.
 
-The examples are picked: about 25 changes were tried first, on other days than the ones reported, and these five have
-something to show. One number in them is a finding about today's rulebook: it, too, comes upon somebody too late almost
+The first five examples are picked: about 25 changes were tried first, on other days than the ones reported, and these five
+have something to show.
+
+**The sixth came out of the lab itself.** Looking at its numbers, today's rulebook also comes upon somebody too late almost
 five times an hour. In 10 of the 13 cases on the first 60 days, `blind_corner` did not apply to the step it was on; in 7 of
-these it was driving onto a crossing at full speed. That is where the next line should go.
+these it was driving onto a crossing at full speed. So the next line was easy to write. It was tried once, with the same 0.8 m/s
+as the corner rule, on 260 days that nobody had looked at before (`--first-day 1000`). It does what it should. It is not in the
+rulebook, because the lab does not wave it through: one wait of 62 seconds is too long, and one is too few to blame the
+line for it. Whether a third fewer late sightings are worth
+that is not a question for a program.
 
 ## How it decides
 

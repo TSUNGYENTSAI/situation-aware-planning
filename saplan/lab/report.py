@@ -406,7 +406,8 @@ def _foot(study):
     if "sample" not in study:
         return '<footer class="soft small"><p>No day was driven: a rulebook that cannot do the job is not worth the time.</p></footer>'
     s = study["sample"]
-    return (f'<footer class="soft small"><p>{s.n} random days of {plan["seconds"] / 60:.0f} minutes, each driven once under either rulebook with the same people, '
+    which = f" (numbers {study['first']} to {study['first'] + s.n - 1})" if study.get("first") else ""
+    return (f'<footer class="soft small"><p>{s.n} random days{which} of {plan["seconds"] / 60:.0f} minutes, each driven once under either rulebook with the same people, '
             f'forklifts, errands and things left on the floor: {s.hours:.1f} h of driving each. {study["seconds"]:.0f} s of computing.</p>'
             f'<p>This is a simulation. Its robot stops at once and its people follow simple habits, so it can show that a change is bad, or that it does '
             f'nothing. Before a change that passes here reaches a real floor, it still needs to be tried there.</p></footer>')

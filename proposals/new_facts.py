@@ -10,3 +10,8 @@ def in_narrow_aisle(w, me, s):
 @place
 def on_main_road(w, cell, heading):
     return w.has(cell, "main")
+
+
+@static
+def onto_a_crossing(w, me, s):
+    return w.has(s.b, "crossing") and not w.has(s.a, "crossing")

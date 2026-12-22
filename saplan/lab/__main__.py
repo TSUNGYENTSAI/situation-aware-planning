@@ -16,6 +16,7 @@ def main():
     ask.add_argument("proposal", help="a YAML file with the change, or the word check")
     ask.add_argument("-o", "--out", help="where to write the page (default: out/<name>.html)")
     ask.add_argument("--days", type=int, help="how many random days (default: what the requirements file says)")
+    ask.add_argument("--first-day", type=int, default=0, help="start at another day: judge a change on days it was not made from")
     ask.add_argument("--take-out", action="store_true", help="with check: leave out each rule in turn")
     ask.add_argument("--requirements", default="proposals/requirements.yaml")
     args = ask.parse_args()
@@ -25,7 +26,7 @@ def main():
         result = survey(change.Change("The rulebook", "", text, text), wanted, args.take_out, args.days)
         page, words = report.rulebook_page(result), report.rulebook_text(result)
     else:
-        result = study(change.load(path), wanted, args.days)
+        result = study(change.load(path), wanted, args.days, first=args.first_day)
         page, words = report.page(result), report.text(result)
     out = Path(args.out or f"out/{path.stem}.html")
     out.parent.mkdir(parents=True, exist_ok=True)
