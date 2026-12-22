@@ -15,6 +15,23 @@ BRISK = 0.7                     # [m/s] faster than this is not walking pace any
 REACT, BRAKE = 0.5, 0.5         # [s], [m/s2] what a real, loaded robot needs to stop; the simulated one stops at once
 FINE = 6                        # looks per tick
 
+# measure -> (name, unit, which way is better, decimals)
+MEASURES = {
+    "jobs": ("jobs done", "per hour", "more", 1),
+    "contacts": ("contacts while moving", "", "less", 0),
+    "bumps": ("runs into things", "", "less", 0),
+    "late": ("people seen too late to stop", "per hour", "less", 1),
+    "brisk_close": ("passing people closely, faster than walking pace", "min per hour", "less", 2),
+    "close": ("driving within half a metre of somebody", "min per hour", "less", 2),
+    "held_up": ("people waiting for the robot", "min per hour", "less", 2),
+    "in_the_way": ("standing in a junction or on a crossing", "min per hour", "less", 2),
+    "on_main": ("standing on a main road", "min per hour", "less", 2),
+    "waiting": ("standing still with a job to do", "% of the time", "less", 1),
+    "longest_wait": ("longest standstill", "s", "less", 0),
+    "wrong_side": ("driving on the wrong side", "min per hour", "less", 2),
+    "walkway": ("driving on the walkway", "min per hour", "less", 2),
+}
+
 
 class Recorder:
     """Runs a simulation and keeps one row of plain numbers per tick."""
@@ -46,7 +63,7 @@ class Recorder:
         held = sum(1 for m in sim.movers if m.blocked and m.path and m._in_the_way([here]))
         return {"t": t, "gap": math.inf, "bump": False, "speed": 0.0, "late": 0, "waited": r["waited"] * TICK, "waiting": bool(r["waited"]),
                 "in_the_way": standing and any(world.has(r["cell"], tag) for tag in ("junction", "crossing", "walkway")),
-                "held": held, "done": r["done"], **self._progress(r, _floor(here)),
+                "on_main": standing and world.has(r["cell"], "main"), "held": held, "done": r["done"], **self._progress(r, _floor(here)),
                 "wrong_side": bool(going) and _against(world.places[going.b].dirs, going.heading),
                 "walkway": bool(going) and world.has(going.b, "walkway")}
 
@@ -105,20 +122,16 @@ def _against(dirs, heading):
 
 
 def summary(rows) -> dict:
-    """One number per yardstick. Rates are per hour of the robot's day."""
+    """One number per measure. Rates are per hour of the robot's day."""
     hours = len(rows) * TICK / 3600
-    contact = [row["gap"] < 0 for row in rows]
-    return {"hours": hours,
-            "contacts": sum(now and not before for before, now in zip([False] + contact, contact)),
+    minutes = {k: sum(row[k] for row in rows) * TICK / 60 / hours for k in ("in_the_way", "on_main", "wrong_side", "walkway")}
+    touching = [row["gap"] < 0 for row in rows]
+    return {"hours": hours, "jobs": rows[-1]["jobs"] / hours, **minutes,
+            "contacts": sum(now and not before for before, now in zip([False] + touching, touching)),
             "bumps": sum(row["bump"] for row in rows),
-            "longest_wait": max(row["waited"] for row in rows),
-            "jobs": rows[-1]["jobs"] / hours,
-            "metres": rows[-1]["metres"] / hours,
-            "waiting": 100 * sum(row["waiting"] for row in rows) / len(rows),
-            "held_up": sum(row["held"] for row in rows) * TICK / hours / 60,
-            "in_the_way": sum(row["in_the_way"] for row in rows) * TICK / hours / 60,
-            "close": sum(row["gap"] < ARM for row in rows) * TICK / hours / 60,
-            "brisk_close": sum(row["gap"] < ARM and row["speed"] > BRISK for row in rows) * TICK / hours / 60,
             "late": sum(row["late"] for row in rows) / hours,
-            "wrong_side": sum(row["wrong_side"] for row in rows) * TICK / hours / 60,
-            "walkway": sum(row["walkway"] for row in rows) * TICK / hours / 60}
+            "close": sum(row["gap"] < ARM for row in rows) * TICK / 60 / hours,
+            "brisk_close": sum(row["gap"] < ARM and row["speed"] > BRISK for row in rows) * TICK / 60 / hours,
+            "held_up": sum(row["held"] for row in rows) * TICK / 60 / hours,
+            "waiting": 100 * sum(row["waiting"] for row in rows) / len(rows),
+            "longest_wait": max(row["waited"] for row in rows)}

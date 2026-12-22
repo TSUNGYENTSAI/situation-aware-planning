@@ -1,0 +1,4 @@
+title: Full speed round corners
+request: "It crawls round every single corner and there is hardly ever anybody there. Take that out and we get more done."
+remove: [blind_corner]
+aim: {jobs: more}

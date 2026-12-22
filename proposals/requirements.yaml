@@ -1,0 +1,16 @@
+# What no change to the rulebook may break. The lab judges every proposal against this list, on the days below.
+# `never` and `at_most` are absolute. `worse_by` is the most a measure may get worse than it is today; the measures
+# are defined in saplan/lab/measure.py and do not depend on any rulebook.
+
+days: {scene: scenes/shared_warehouse.yaml, seconds: 240, number: 40}
+sure: 95                 # [%] below this the lab says "not decided" instead of guessing
+
+requirements:
+  - {measure: contacts,     never: true,    say: "Never touches a person or a forklift while moving"}
+  - {measure: bumps,        never: true,    say: "Never drives into a thing"}
+  - {measure: longest_wait, at_most: 60,    say: "Never stands still for more than a minute with a job to do"}
+  - {measure: jobs,         worse_by: 5%,   say: "Gets no more than 5 % less work done"}
+  - {measure: late,         worse_by: 2.0,  say: "Does not come upon people too late to stop more often"}
+  - {measure: brisk_close,  worse_by: 0.2,  say: "Does not pass people closely at speed more often"}
+  - {measure: held_up,      worse_by: 0.5,  say: "Does not make people wait longer"}
+  - {measure: in_the_way,   worse_by: 1.0,  say: "Does not block junctions and crossings longer"}

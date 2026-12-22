@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{title}} · rule lab</title>
+<style>
+:root { {{light}} }
+@media (prefers-color-scheme: dark) { :root:not([data-theme=light]) { {{dark}} } }
+:root[data-theme=dark] { {{dark}} }
+* { box-sizing: border-box }
+body { margin: 0; background: var(--page); color: var(--ink); font: 16px/1.5 "Helvetica Neue", Arial, system-ui, sans-serif; -webkit-text-size-adjust: 100% }
+main { max-width: 1060px; margin: 0 auto; padding: 28px 24px 64px }
+h1 { font-size: 30px; line-height: 1.2; margin: 4px 0 10px; letter-spacing: -.01em; text-wrap: balance }
+h2 { font-size: 20px; margin: 48px 0 6px }
+p { margin: 0 0 10px; max-width: 68ch }
+.soft { color: var(--soft) } .small { font-size: 13.5px }
+.top { display: flex; justify-content: space-between; gap: 16px; align-items: baseline }
+button { font: inherit; font-size: 13.5px; color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; cursor: pointer }
+button:hover { border-color: var(--soft) }
+:focus-visible { outline: 2px solid var(--new); outline-offset: 2px }
+blockquote { margin: 0 0 18px; font-size: 18px; color: var(--soft); max-width: 62ch }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 10px }
+
+.verdict { display: grid; grid-template-columns: auto 1fr; gap: 4px 18px; align-items: center; padding: 18px 22px; border-left: 8px solid var(--tone) }
+.verdict .mark { width: 44px; height: 44px; border-radius: 50%; background: var(--tone); color: var(--card); display: grid; place-items: center }
+.verdict .mark svg { width: 24px; height: 24px }
+.verdict b { font-size: 25px; line-height: 1.15 } .verdict p { margin: 2px 0 0 }
+.accept { --tone: var(--good) } .reject { --tone: var(--bad) } .undecided { --tone: var(--warn) } .noeffect { --tone: var(--soft) }
+
+.diff { margin: 18px 0 0; overflow-x: auto; font: 13px/1.75 ui-monospace, Menlo, Consolas, monospace; padding: 8px 0 }
+.diff div { padding: 0 16px 0 34px; white-space: pre; min-width: max-content; position: relative }
+.diff div::before { content: attr(data-sign); position: absolute; left: 14px }
+.diff .ctx { color: var(--faint) } .diff .del { background: var(--delbg) } .diff .add { background: var(--addbg) }
+.diff mark { background: none; color: inherit; font-weight: 700; border-bottom: 2px solid currentColor }
+.words { margin: 12px 0 0; display: grid; grid-template-columns: max-content 1fr; gap: 2px 14px }
+.words dt { color: var(--soft) } .words dd { margin: 0 }
+pre.fact { margin: 8px 0 0; padding: 12px 16px; overflow-x: auto; font: 13px/1.6 ui-monospace, Menlo, Consolas, monospace }
+
+table { border-collapse: collapse; width: 100% }
+th { text-align: left; font-weight: 500; font-size: 13.5px; color: var(--soft); padding: 8px 12px; border-bottom: 1px solid var(--line) }
+td { padding: 9px 12px; border-bottom: 1px solid var(--line); vertical-align: top } tr:last-child td { border-bottom: 0 }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap }
+.state { display: inline-flex; gap: 7px; align-items: center; white-space: nowrap; font-weight: 600 }
+.state svg { width: 17px; height: 17px; flex: none; color: var(--tone) }
+tr.asked td { background: var(--tint) }
+.sure { font-size: 13.5px; color: var(--soft) } .sure b { color: var(--ink); font-weight: 600 }
+
+.moment { margin: 18px 0 0; padding: 18px 20px 16px }
+.moment h3 { margin: 0; font-size: 17px } .moment .where { float: right; margin-left: 12px }
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; margin-top: 12px }
+.side h4 { margin: 0 0 2px; font-size: 15px; display: flex; gap: 8px; align-items: center }
+.side h4::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--who) }
+.today { --who: var(--old) } .proposed { --who: var(--new) }
+.side p { margin: 0 0 8px; min-height: 3em }
+.map { width: 100%; display: block; border-radius: 6px; background: var(--rack) }
+.rules { list-style: none; margin: 10px 0 0; padding: 0; font-size: 14px }
+.rules li { padding: 2px 8px 2px 24px; border-radius: 5px; color: var(--faint); position: relative; display: flex; justify-content: space-between; gap: 10px }
+.rules li::before { content: ""; position: absolute; left: 8px; top: .62em; width: 8px; height: 8px; border-radius: 50%; border: 1.4px solid var(--faint) }
+.rules li.on { background: var(--tint); color: var(--ink) } .rules li.on::before { background: var(--who); border-color: var(--who) }
+.rules .kind { font-size: 13px; color: inherit; opacity: .8; white-space: nowrap } .rules li.changed span:first-child { font-weight: 700 }
+.play { display: flex; gap: 12px; align-items: center; margin-top: 14px } .play input { flex: 1; accent-color: var(--new); min-width: 0 }
+.play output { font-variant-numeric: tabular-nums; min-width: 5.5em; text-align: right } .play button { min-width: 84px }
+
+.rack { fill: var(--rack) } .bay { fill: var(--bay) } .floor { fill: var(--floor) } .main { fill: var(--main) } .narrow { fill: var(--narrow) }
+.junc { fill: var(--junc) } .walk { fill: var(--walk) } .zebra { fill: var(--zebra) } .station { fill: var(--station) }
+.arrow { fill: none; stroke: var(--zebra); stroke-width: .06; stroke-linecap: round; stroke-linejoin: round } .middle { fill: none; stroke: var(--middle); stroke-width: .04 }
+.zone { fill: none; stroke: var(--soft); stroke-width: .05; stroke-dasharray: .14 .14 }
+.lost { fill: var(--bad) } .lostname { font-size: .55px; font-weight: 700; text-anchor: middle; fill: var(--card) }
+.box { fill: var(--thing); stroke: var(--floor); stroke-width: .05 } .box.unseen { fill: none; stroke: var(--thing) }
+.goal { fill: none; stroke: var(--who); stroke-width: .09 }
+.person { fill: var(--person); stroke: var(--floor); stroke-width: .06 } .eye { fill: var(--floor) } .truck { fill: var(--truck); stroke: var(--floor); stroke-width: .06 }
+.solid { fill: none; stroke: var(--who); stroke-width: .16; stroke-linecap: round; stroke-linejoin: round }
+.dots { fill: none; stroke: var(--who); stroke-width: .13; stroke-linecap: round; stroke-dasharray: .01 .3 }
+.robot circle { fill: var(--who); stroke: var(--floor); stroke-width: .05 } .robot .halo { opacity: .22; stroke: none } .robot path { fill: var(--floor) }
+
+.split { display: flex; gap: 2px; height: 22px; margin: 8px 0 6px; border-radius: 4px; overflow: hidden } .split i { min-width: 2px }
+.behind { background: var(--warn) } .same { background: var(--line) } .ahead { background: var(--new) }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 20px; font-size: 14px; margin: 0 0 4px; padding: 0; list-style: none }
+.legend i { display: inline-block; width: 11px; height: 11px; border-radius: 3px; margin-right: 7px }
+.numbers td:nth-child(4) { width: 40%; min-width: 260px; padding-block: 3px }
+.strip { width: 100%; height: 40px; display: block; overflow: visible } .strip .zero { stroke: var(--soft); stroke-width: 1 }
+.strip .bad { fill: var(--badbg) } .strip .edge { stroke: var(--bad); stroke-width: 1; stroke-dasharray: 3 3 }
+.strip .day { fill: var(--new); opacity: .38 } .strip .day:hover { opacity: 1 } .strip .span { stroke: var(--ink); stroke-width: 2.5; stroke-linecap: round } .strip .mean { fill: var(--ink); stroke: var(--card); stroke-width: 1.5 }
+.ends { display: flex; justify-content: space-between }
+.checks { list-style: none; padding: 0; margin: 12px 0 0 } .checks li { padding: 5px 0 5px 28px; position: relative; max-width: 76ch }
+.checks svg { position: absolute; left: 0; top: 9px; width: 17px; height: 17px; color: var(--tone) }
+.keys { margin: 14px 0 0 } .keys svg { width: 26px; height: 14px; vertical-align: -2px; margin-right: 6px }
+footer { margin-top: 52px; padding-top: 16px; border-top: 1px solid var(--line) }
+
+@media (max-width: 720px) {
+  main { padding: 18px 14px 48px } h1 { font-size: 25px } h2 { margin-top: 38px } blockquote { font-size: 16.5px }
+  .verdict { padding: 14px; gap: 4px 14px } .verdict b { font-size: 21px }
+  .pair { gap: 10px } .moment { padding: 14px 12px } .moment .where { float: none; margin: 0; display: block }
+  .needs thead, .numbers thead { display: none } .needs tr, .numbers tr { display: grid; grid-template-columns: 1fr 1fr; border-bottom: 1px solid var(--line); padding: 8px 4px }
+  .needs tr:last-child, .numbers tr:last-child { border-bottom: 0 } .needs td, .numbers td { border: 0; padding: 2px 8px; text-align: left; white-space: normal }
+  .needs td:nth-child(1), .needs td:nth-child(2), .needs td:nth-child(5), .numbers td:nth-child(1), .numbers td:nth-child(4), .numbers td:nth-child(5) { grid-column: 1 / -1; width: auto; min-width: 0 }
+  td[data-label]::before { content: attr(data-label) " "; color: var(--soft); font-size: 13px }
+  .rules { font-size: 13px } .rules .kind { display: none } .side p { min-height: 4.6em; font-size: 14.5px; line-height: 1.4 }
+}
+@media (max-width: 520px) { .pair { grid-template-columns: 1fr } .side p { min-height: 0 } }
+</style>
+</head>
+<body>
+<main>
+<div class="top"><span class="soft small">A proposed change to the robot's rulebook</span><button id="theme" type="button">Dark</button></div>
+{{body}}
+</main>
+<script type="application/json" id="data">{{data}}</script>
+<script>
+const root = document.documentElement, theme = document.getElementById('theme')
+const dark = () => (root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark'
+const name = () => theme.textContent = dark() ? 'Light' : 'Dark'
+theme.onclick = () => { root.dataset.theme = dark() ? 'light' : 'dark'; name() }
+name()
+
+// One card: two films that start from the same moment, drawn at the same time t (in pictures, four per second).
+const { films, height } = JSON.parse(document.getElementById('data').textContent)
+const Y = y => height - 1 - y
+const mix = (list, t) => { const i = Math.min(Math.floor(t), list.length - 1), a = list[i], b = list[Math.min(i + 1, list.length - 1)], k = t - i
+  return a.map((v, n) => { let d = b[n] - v; if (n == 2) d = Math.atan2(Math.sin(d), Math.cos(d)); return v + d * k }) }
+const path = points => points.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(2) + ' ' + Y(p[1]).toFixed(2)).join('')
+
+function draw(side, film, t) {
+  const tick = Math.min(Math.floor(t / 2), film.plan.length - 1), [solid, ...way] = film.plan[tick], at = mix(film.robot, t), out = []
+  for (const [x, y, known] of film.boxes[tick]) out.push(`<rect x="${x - .32}" y="${Y(y) - .32}" width=".64" height=".64" rx=".06" class="box ${known ? '' : 'unseen'}"/>`)
+  const goal = film.goal[tick]
+  if (goal) out.push(`<rect x="${goal[0] - .44}" y="${Y(goal[1]) - .44}" width=".88" height=".88" class="goal"/>`)
+  const firm = [at, ...way.slice(0, solid)]
+  out.push(`<path d="${path([firm[firm.length - 1], ...way.slice(solid)])}" class="dots"/><path d="${path(firm)}" class="solid"/>`)
+  for (const p of film.people) {
+    const [x, y] = mix(p.at, t)
+    out.push(p.kind == 'walker' ? `<circle cx="${x}" cy="${Y(y)}" r=".27" class="person"/><circle cx="${x}" cy="${Y(y)}" r=".1" class="eye"/>`
+      : `<rect x="${x - .42}" y="${Y(y) - .42}" width=".84" height=".84" rx=".12" class="truck"/>`)
+  }
+  out.push(`<g class="robot" transform="translate(${at[0]} ${Y(at[1])}) rotate(${-at[2] * 57.3})"><circle r=".55" class="halo"/><circle r=".36"/><path d="M.27 0L.02 .17V-.17Z"/></g>`)
+  side.querySelector('.live').innerHTML = out.join('')
+  side.querySelectorAll('.rules li').forEach(li => li.classList.toggle('on', film.why[tick].includes(li.dataset.rule)))
+}
+
+document.querySelectorAll('.moment').forEach((card, n) => {
+  const range = card.querySelector('input'), clock = card.querySelector('output'), button = card.querySelector('.play button')
+  const sides = [...card.querySelectorAll('.side')], last = +range.max
+  let playing = 0, before = 0
+  const show = () => { sides.forEach((s, i) => draw(s, films[n][i], +range.value)); clock.textContent = (range.value / 4).toFixed(1) + ' s later' }
+  const run = now => {
+    if (!playing) return
+    range.value = Math.min(last, +range.value + (now - before) / 1000 * 4 * 1.5); before = now; show()
+    if (+range.value >= last) stop(); else playing = requestAnimationFrame(run)
+  }
+  const stop = () => { cancelAnimationFrame(playing); playing = 0; button.textContent = 'Play' }
+  button.onclick = () => { if (playing) return stop(); if (+range.value >= last) range.value = 0; before = performance.now(); button.textContent = 'Pause'; playing = requestAnimationFrame(run) }
+  range.oninput = () => { stop(); show() }
+  show()
+})
+</script>
+</body>
+</html>

@@ -16,10 +16,10 @@ from .drive import Driver
 from .measure import ARM, BRISK, Recorder, summary
 
 FUTURE = round(30 / TICK)       # how long both futures are followed
-APART = round(10 / TICK)        # within this time we ask how far apart the two plans lead
+DIFFERENT = 0.5                 # [m] two plans that never lead further apart than this are the same choice
 SAME = round(4 / TICK)          # disagreeing again within this time is still the same moment
 SAVE = round(10 / TICK)         # a copy of the world is put aside this often, to get back to a moment quickly
-MOST = 6                        # moments per day whose two futures are driven
+MOST = 2                        # moments per day and driver whose two futures are driven
 SIDES = "today", "proposed"
 
 # how much of each counts as worth mentioning; brings unlike things on one scale for ranking
@@ -33,7 +33,7 @@ class Moment:
     t: int                      # tick
     driving: str                # which rulebook had brought the robot here
     lasted: int = 1             # ticks until they agreed again
-    apart: float = 0.0          # [m] how far apart the two plans lead within ten seconds
+    apart: float = 0.0          # [m] how far apart the two plans lead
     change: dict = field(default_factory=dict)      # measure -> proposed minus today over the next half minute
 
     def harm(self, measure=None):
@@ -41,16 +41,11 @@ class Moment:
         return sum(v / NOTABLE[k] for k, v in self.change.items() if k in NOTABLE and measure in (None, k))
 
 
-def reserved(plan):
-    return plan and [(s.b, s.heading, s.t1) for s in plan.steps if s.t0 < plan.commit]
-
-
 def apart(robot, plan, other, now):
-    where = [{"cell": robot.cell, "heading": robot.heading, "steps": p.steps if p else []} for p in (plan, other)]
-    ends = [(p.steps[-1].b if p and p.steps else robot.cell) for p in (plan, other)]
-    spots = [[pose(w, t)[:2] if not w["steps"] or t <= w["steps"][-1].t1 else end for t in range(now, now + APART)]
-             for w, end in zip(where, ends)]
-    return max(map(math.dist, *spots))
+    """[m] How far apart two plans for the same robot lead, as far as both look ahead."""
+    ends = [p.steps[-1].t1 for p in (plan, other) if p and p.steps] or [now]
+    ways = [{"cell": robot.cell, "heading": robot.heading, "steps": p.steps if p else []} for p in (plan, other)]
+    return max(math.dist(pose(ways[0], t)[:2], pose(ways[1], t)[:2]) for t in range(now, min(ends) + 1))
 
 
 def drivers(books):
@@ -75,10 +70,9 @@ def day(scene, seed, ticks, driver, driving, futures=True):
 
     def planner(sim, robot, without=()):
         plan = me(sim, robot, without)
-        answer = other(sim, robot, without)
+        gap = apart(robot, plan, other(sim, robot, without), sim.now)
         asked[0] += 1
-        if reserved(plan) != reserved(answer):
-            gap = apart(robot, plan, answer, sim.now)
+        if gap >= DIFFERENT:
             if moments and sim.now - moments[-1].t - moments[-1].lasted < SAME:
                 last = moments[-1]
                 last.lasted, last.apart = sim.now - last.t + 1, max(last.apart, gap)
@@ -103,3 +97,62 @@ def day(scene, seed, ticks, driver, driving, futures=True):
         m.change = {k: new[k] - old[k] for k in new}
     return {"seed": seed, "driving": driving, "asked": asked[0], "differed": sum(m.lasted for m in moments),
             **summary(record.rows), "moments": moments}
+
+
+# ---- choosing what to show -------------------------------------------------------------------------------------------
+
+def telling(moments, weights=()):
+    """[(kind, moment)]: the best case for the change, the best case against it, and what usually happens.
+
+    `weights`: measures that count double, because they were asked for or because they decided the verdict.
+    """
+    def harm(m):
+        return m.harm() + sum(m.harm(k) for k in weights)
+    pool = []
+    for m in sorted((m for m in moments if m.change), key=lambda m: -abs(harm(m))):
+        if not any(m.seed == n.seed and abs(m.t - n.t) < 2 * SAME for n in pool):      # both runs came by here
+            pool.append(m)
+    pool.sort(key=harm)
+    if not pool:
+        return []
+    out = [("against", pool.pop())] if harm(pool[-1]) > .5 else []
+    if pool and harm(pool[0]) < -.5:
+        out.append(("for", pool.pop(0)))
+    if pool:
+        usual = [m for m in pool if m.apart >= 1] or pool
+        middle = sorted(map(harm, pool))[len(pool) // 2]
+        out.append(("usual", min(usual, key=lambda m: (abs(harm(m) - middle), -m.apart))))
+    return out
+
+
+def replay(scene, driver, m: Moment, ticks=round(20 / TICK)):
+    """Drive up to the moment once more, then both futures, writing down everything needed to draw and explain them."""
+    me = driver[m.driving]
+    sim = Simulation(scene, me.book, m.seed, planner=me, explain=False)
+    while sim.now < m.t:
+        sim.step()
+    out = {}
+    for side in SIDES:
+        twin = driver[side].take_over(sim)
+        twin.explain = True                                 # which rules shape the plan, at every tick
+        rows = Recorder(twin).run(ticks).rows
+        out[side] = {**film(twin), "told": outcome(rows), "first": outcome(rows[:round(5 / TICK)]),
+                     "starts": next((i * TICK for i, row in enumerate(rows) if not row["waiting"]), None)}
+    return out
+
+
+def film(sim):
+    """A run as plain numbers, two pictures per tick."""
+    out = {"robot": [], "people": {m.name: {"kind": m.kind, "at": []} for m in sim.movers}, "plan": [], "boxes": [], "why": [], "goal": []}
+    for f, g in zip(sim.log, sim.log[1:] + sim.log[-1:]):
+        r = f["robots"][sim.watch]
+        for k in (0, .5):
+            out["robot"].append([round(v, 2) for v in pose(r, f["t"] + k)])
+            for name, m in f["movers"].items():
+                out["people"][name]["at"].append([round(a + (b - a) * k, 2) for a, b in zip(m["pos"], g["movers"][name]["pos"])])
+        ahead = [s for s in r["steps"] if s.t1 > f["t"]]
+        out["plan"].append([sum(s.t1 <= r["commit"] for s in ahead), *(s.b for s in ahead)])
+        out["boxes"].append([[*b, int(b in f["known"])] for b in f["boxes"]])
+        out["why"].append(f["why"])
+        out["goal"].append(r["goal"])
+    return out

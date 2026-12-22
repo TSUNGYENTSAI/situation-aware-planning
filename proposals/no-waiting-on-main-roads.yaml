@@ -1,0 +1,7 @@
+title: No waiting on the main roads
+request: "It keeps stopping on the main roads and we have to squeeze the forklifts past it. Let it wait somewhere else."
+rules:
+  - {id: keep_main_road_clear, no_stop: true, where: on_main_road,        why: "do not wait on a main road"}
+after: keep_aisle_clear
+facts: new_facts.py
+aim: {on_main: less}

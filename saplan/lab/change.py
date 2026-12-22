@@ -5,6 +5,7 @@
       - {id: walkway, cost: 1, level: efficiency, where: on_walkway, why: "..."}
     remove: [blind_corner]
     set: {patience: 3.0}           # everything in the rulebook that is not a rule
+    aim: {close: less}             # what was asked for, as a measure from saplan/lab/measure.py
     facts: new_facts.py            # only if the rule needs a fact that does not exist yet
 
 The change is made to the text of the rulebook, so what is tested is the file you would get, comments included.
@@ -29,6 +30,7 @@ class Change:
     before: str                 # text of the current rulebook
     after: str                  # text of the proposed one
     ids: tuple = ()             # rules that are edited, added or removed
+    aim: dict | None = None     # what was asked for: {measure: more | less}
     facts: str | None = None    # a Python file with additional facts
 
     def books(self, scene=None):
@@ -69,4 +71,4 @@ def load(path, rulebook=DEFAULT) -> Change:
         old = re.match(r"(\w+:\s*)(.*?)(\s*#.*)?$", lines[at])
         lines[at] = old[1] + yaml.safe_dump(value, default_flow_style=True).split("\n")[0] + (old[3] or "")
     facts = str(path.parent / data["facts"]) if data.get("facts") else None
-    return Change(data["title"], data["request"], before, "\n".join(lines) + "\n", tuple(ids), facts)
+    return Change(data["title"], data["request"], before, "\n".join(lines) + "\n", tuple(ids), data.get("aim"), facts)

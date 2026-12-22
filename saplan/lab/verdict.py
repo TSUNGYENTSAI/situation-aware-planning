@@ -1,0 +1,108 @@
+"""Accept, reject, or say that the days driven do not settle it.
+
+How sure we are comes from drawing the driven days again and again, with repetition, and asking each time whether the
+requirement would have held. Days are drawn as pairs, because both rulebooks drove the same ones.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+
+import numpy as np
+
+from .measure import MEASURES
+
+DRAWS = 4000
+
+
+@dataclass
+class Finding:
+    measure: str
+    say: str
+    status: str                     # met, broken, unsure, old (broken by today's rulebook just as much)
+    today: float
+    proposed: float
+    sure: float | None = None       # share of redrawn sets of days in which the requirement holds
+    note: str = ""
+
+
+class Sample:
+    """All days of both rulebooks, and what they would say if other days had been drawn."""
+
+    def __init__(self, today, proposed):
+        self.today, self.proposed, self.n = today, proposed, len(today)
+        self.hours = sum(d["hours"] for d in proposed)
+        self.draw = np.random.default_rng(1).integers(self.n, size=(DRAWS, self.n))
+
+    def of(self, measure):
+        return tuple(np.array([d[measure] for d in days], float) for days in (self.today, self.proposed))
+
+    def worse(self, measure, percent=False):
+        """(measured, redrawn): by how much the proposed rulebook is worse; negative means better."""
+        a, b = self.of(measure)
+        sign = 1 if MEASURES[measure][2] == "less" else -1
+        d = sign * (b - a)
+        scale = (100 / max(1e-9, a.mean()), 100 / np.maximum(1e-9, a[self.draw].mean(1))) if percent else (1, 1)
+        return d.mean() * scale[0], d[self.draw].mean(1) * scale[1]
+
+    def interval(self, measure):
+        """Mean difference (proposed minus today) and the middle 95 % of what other draws of days give."""
+        a, b = self.of(measure)
+        return (b - a).mean(), *np.percentile((b - a)[self.draw].mean(1), [2.5, 97.5])
+
+
+def judge(sample: Sample, requirement: dict, sure=95) -> Finding:
+    measure, say = requirement["measure"], requirement["say"]
+    a, b = sample.of(measure)
+    if "worse_by" in requirement:
+        percent = str(requirement["worse_by"]).endswith("%")
+        margin = float(str(requirement["worse_by"]).rstrip("%"))
+        worse, redrawn = sample.worse(measure, percent)
+        share = float((redrawn <= margin).mean())
+        status = "met" if share * 100 >= sure else "broken" if share * 100 <= 100 - sure else "unsure"
+        note = ""
+        if status == "unsure":
+            more = sample.n * (1.645 * redrawn.std() / max(1e-9, abs(margin - worse))) ** 2
+            note = f"about {_round(more)} days would settle it if the numbers stay like this" if more < 1000 else "right at the limit"
+        return Finding(measure, say, status, a.mean(), b.mean(), share, note)
+    total = max if measure == "longest_wait" else sum
+    old, new, limit = total(a), total(b), requirement.get("at_most", 0)
+    if new <= limit:
+        note = f"none in {sample.hours:.1f} h, which rules out more than {3 / sample.hours:.1f} per hour" if limit == 0 else ""
+        return Finding(measure, say, "met", old, new, None, note)
+    days = int((b > limit).sum())
+    return Finding(measure, say, "old" if old >= new else "broken", old, new, None, f"seen on {days} of {sample.n} days")
+
+
+def _round(days):
+    return int(np.ceil(days / 10) * 10)
+
+
+def decide(findings, aim, differed, sure=95):
+    """(verdict, reason). `aim`: a Finding about what was asked for, or None."""
+    broken, unsure = ([f for f in findings if f.status == s] for s in ("broken", "unsure"))
+    if not differed:
+        return "no effect", "Not one decision came out differently."
+    if broken:
+        return "reject", " ".join(_because(f) for f in broken)
+    if unsure:
+        return "not decided", "These days do not settle it: " + "; ".join(f.say[0].lower() + f.say[1:] for f in unsure) + "?"
+    if aim and aim.status != "met":
+        return "not decided", "It breaks nothing, but it is not shown to do what was asked for."
+    return "accept", "It does what was asked for and breaks nothing on the list." if aim else "It breaks nothing on the list."
+
+
+def _because(f):
+    name, unit, _, digits = MEASURES[f.measure]
+    return f"{name[0].upper() + name[1:]}: {f.today:.{digits}f} today, {f.proposed:.{digits}f} with the change{' ' + unit if unit else ''}."
+
+
+def judge_aim(sample: Sample, aim: dict | None, sure=95) -> Finding | None:
+    """Did the change do what was asked for? `aim`: {measure: more | less}"""
+    if not aim:
+        return None
+    (measure, want), = aim.items()
+    a, b = sample.of(measure)
+    d = (b - a) * (1 if want == "more" else -1)
+    share = float((d[sample.draw].mean(1) > 0).mean())
+    status = "met" if share * 100 >= sure else "broken" if share * 100 <= 100 - sure else "unsure"
+    return Finding(measure, f"{want} {MEASURES[measure][0]}", status, a.mean(), b.mean(), share)

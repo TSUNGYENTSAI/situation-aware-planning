@@ -1,0 +1,5 @@
+title: Make the walkway five times as expensive
+request: "I don't want to see it on the walkway. Make that cost it a lot more than it does now."
+rules:
+  - {id: walkway,           cost: 5, level: courtesy, limit: 0.6, where: on_walkway, why: "the walkway is for people"}
+aim: {walkway: less}
