@@ -20,9 +20,9 @@ So here I no longer write down what to do. I write down what must hold, and the 
 
 ## Try it yourself
 
-[![The playground: the aisle with the box, the robot's plan in blue, and next to it the rulebook with a switch for every rule.](web/lane.png)](web/)
+[![The playground: the aisle with the box, the robot's plan in blue, and next to it the rulebook with a switch for every rule.](web/lane.png)](https://tsungyentsai.github.io/situation-aware-planning/web/#lane)
 
-Download the repository and open `web/index.html`; there is nothing to install. "Blocked lane" is the aisle above: press "Forbid the other lane", and the robot goes round. Or drop your own box, drag somebody into the way, switch a rule off. Open a rule that is lit, and an orange line shows what the robot would do without it.
+**[Open the playground](https://tsungyentsai.github.io/situation-aware-planning/web/#lane)**; it runs in your browser, on a phone too. "Blocked lane" is the aisle above: press "Forbid the other lane", and the robot goes round. Then put a box in the other aisle, too, and no allowed way is left. Or drop your own box, drag somebody into the way, switch a rule off. Open a rule that is lit, and an orange line shows what the robot would do without it.
 
 ## How it works
 

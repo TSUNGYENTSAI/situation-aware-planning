@@ -20,9 +20,9 @@
 
 ## 自己玩玩看
 
-[![互動版：有箱子的走道、藍色的機器人計畫，右邊是規則手冊，每條規則都有開關。](web/lane.png)](web/)
+[![互動版：有箱子的走道、藍色的機器人計畫，右邊是規則手冊，每條規則都有開關。](web/lane.png)](https://tsungyentsai.github.io/situation-aware-planning/web/#lane)
 
-下載這個 repo，打開 `web/index.html` 就能玩，不用安裝任何東西。「Blocked lane」就是上面那條走道：按下「Forbid the other lane」，機器人就會繞路。你也可以自己丟一個箱子、把人拖到路上，或關掉一條規則。點開亮起的規則，橘線就是「沒有這條規則時，機器人會怎麼走」。
+**[打開互動版](https://tsungyentsai.github.io/situation-aware-planning/web/#lane)**，用瀏覽器就能玩，手機也可以。「Blocked lane」就是上面那條走道：按下「Forbid the other lane」，機器人就會繞路。再到另一條走道放一個箱子，就沒有可以走的路了。你也可以自己丟一個箱子、把人拖到路上，或關掉一條規則。點開亮起的規則，橘線就是「沒有這條規則時，機器人會怎麼走」。
 
 ## 運作方式
 
