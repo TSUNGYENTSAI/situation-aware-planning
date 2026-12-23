@@ -262,7 +262,7 @@ def figure(sim, i, frac=0.0, poses=None, width=10.0, first=0, last=None, dpi=100
 
 
 FIRST = ("person_there", "crossing_in_use", "thing_there", "person_close", "held_by_robot", "promised_to_robot_with_priority",
-         "in_single_lane", "facing_traffic", "in_speed_zone", "at_blind_corner", "in_crossing", "in_junction")
+         "in_single_lane", "facing_traffic", "in_speed_zone", "at_blind_corner", "onto_a_crossing", "in_crossing", "in_junction")
 
 
 def captions(sim, hold=3):

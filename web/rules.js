@@ -13,6 +13,7 @@ const MAP_FACTS = {
   }, 0),
   on_walkway: (w, me, s) => s.a !== s.b && s.cells.some((c, i) => i && w.has(c, "walkway")),
   at_blind_corner: (w, me, s) => w.has(s.b, "blind"),
+  onto_a_crossing: (w, me, s) => w.has(s.b, "crossing") && !w.has(s.a, "crossing"),
   against_lane: (w, me, s) => {
     const dirs = w.places.get(s.b).dirs;
     return s.a !== s.b && dirs.has(back(s.heading)) && !dirs.has(s.heading);
@@ -26,7 +27,7 @@ const MAP_FACTS = {
 };
 
 // What depends on nothing but the building is worked out once per step and then kept with the step.
-for (const name of ["off_road", "in_speed_zone", "on_walkway", "at_blind_corner", "against_lane", "across_lane"]) {
+for (const name of ["off_road", "in_speed_zone", "on_walkway", "at_blind_corner", "onto_a_crossing", "against_lane", "across_lane"]) {
   const fact = MAP_FACTS[name];
   MAP_FACTS[name] = (w, me, s) => s.map[name] ??= fact(w, me, s);
 }

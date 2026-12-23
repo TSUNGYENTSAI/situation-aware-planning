@@ -7,6 +7,7 @@
     set: {patience: 3.0}           # everything in the rulebook that is not a rule
     aim: {close: less}             # what was asked for, as a measure from saplan/lab/measure.py
     facts: new_facts.py            # only if the rule needs a fact that does not exist yet
+    adopted: true                  # the new rules stand in the rulebook by now: compare it with itself before that
 
 The change is made to the text of the rulebook, so what is tested is the file you would get, comments included.
 """
@@ -54,6 +55,10 @@ def load(path, rulebook=DEFAULT) -> Change:
     path = Path(path)
     source, before = path.read_text(), Path(rulebook).read_text()
     data, lines, ids = yaml.safe_load(source), before.splitlines(), []
+    if data.get("adopted"):
+        for rule in data["rules"]:
+            del lines[rule_line("\n".join(lines), rule["id"])]
+        before = "\n".join(lines) + "\n"
     for rule in data.get("rules", []):
         new = "  " + source.splitlines()[rule_line(source, rule["id"])].strip()
         at = rule_line("\n".join(lines), rule["id"])

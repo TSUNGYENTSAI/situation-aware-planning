@@ -38,16 +38,17 @@ that part still needs somebody who reads code.)
 ## Six examples
 
 Every verdict below comes out of the runs, not out of the plan. Those with numbers rest on 260 random days, 17 hours of
-driving, under each of the two rulebooks (`--days 260`, about six minutes).
+driving, under each of the two rulebooks (`--days 260`; six minutes on an idle laptop, twice that on a busy one). The first five
+are judged against the rulebook as it is now. The sixth is a line that is in it by now, judged against the rulebook without it.
 
 | What somebody asked for | The change | Verdict | Why |
 |---|---|---|---|
-| "It crawls round every corner and there is hardly ever anybody there." | remove `blind_corner` | **Reject** | 6 % more jobs, but people seen too late to stop go from 4.8 to 9.5 per hour |
-| "It should just stand still until they are gone." | `slow_near_people`: `limit: 0.6` → `forbid: true` | **Reject** | hardly any driving close to people left, but 9 % fewer jobs, and it now stands in junctions and on crossings twice as long |
-| "It keeps stopping on the main roads. Let it wait somewhere else." | new rule `no_stop` where `on_main_road`, and a [new fact](../proposals/new_facts.py) of 3 lines | **Accept** | 22 % less standing on main roads, and nothing on the list breaks |
+| "It crawls round every corner and there is hardly ever anybody there." | remove `blind_corner` | **Reject** | 6 % more jobs, but people seen too late to stop go from 3.2 to 8.4 per hour |
+| "It should just stand still until they are gone." | `slow_near_people`: `limit: 0.6` → `forbid: true` | **Reject** | hardly any driving close to people left, but 10 % fewer jobs, and it now stands in junctions and on crossings more than twice as long |
+| "It keeps stopping on the main roads. Let it wait somewhere else." | new rule `no_stop` where `on_main_road`, and a [new fact](../proposals/new_facts.py) of 3 lines | **Accept** | 30 % less standing on main roads, and nothing on the list breaks |
 | "I don't want to see it on the walkway. Make that cost a lot more." | `walkway`: `cost: 1` → `cost: 5` | **Changes nothing** | it never drove there to begin with: the price already ranks above any amount of saved time |
 | "Nobody gets past it in the narrow aisles. Can it stay out?" | new rule `forbid` where `in_narrow_aisle`, new fact of 3 lines | **Reject**, before driving | stations S3 to S6 could not be served any more |
-| "Five times an hour it comes upon somebody too late to stop. Can it be more careful before crossings?" | new rule `limit: 0.8` where `onto_a_crossing`, new fact of 3 lines | **Not decided** | a third fewer late sightings (4.3 → 2.9 per hour) for 3 % fewer jobs, but on one day it stood still for 62 s, and 60 is the limit |
+| "Five times an hour it comes upon somebody too late to stop. Can it be more careful before crossings?" | new rule `limit: 0.8` where `onto_a_crossing`, new fact of 3 lines | **Not decided**, then adopted by a person | a third fewer late sightings (4.3 → 2.9 per hour) for 3 % fewer jobs, but on one day it stood still for 62 s, and 60 is the limit |
 
 Three reports to open: [full speed round corners](rule-lab/full-speed-round-corners.html),
 [no waiting on the main roads](rule-lab/no-waiting-on-main-roads.html) and
@@ -56,20 +57,44 @@ Three reports to open: [full speed round corners](rule-lab/full-speed-round-corn
 The first one is the reason to have a lab. More work done, and not one contact in 260 days: on those two numbers it would
 have passed. What gives it away is how often somebody steps into view closer than a loaded robot needs to brake.
 
-The third one shows why "not decided" is a verdict. By default the lab drives 32 days, about a minute of computing. After
-those it looked as if people were seen too late more often (3.3 → 4.7 per hour), and the report said that about 260 days
-would settle it. They did: 4.8 → 4.8 (the 32 days are part of the 260). The other verdicts were the same after 32 days.
+It also shows why "not decided" is a verdict. By default the lab drives 32 days, about a minute of computing. On those, people
+seen too late went from 2.8 to 6.6 per hour, but that is 6 cases against 14, and the report says that about 130 days would settle
+it. 260 did: 3.2 → 8.4 (the 32 days are part of the 260). The next three verdicts were the same after 32 days.
 
 The first five examples are picked: about 25 changes were tried first, on other days than the ones reported, and these five
 have something to show.
 
-**The sixth came out of the lab itself.** Looking at its numbers, today's rulebook also comes upon somebody too late almost
-five times an hour. In 10 of the 13 cases on the first 60 days, `blind_corner` did not apply to the step it was on; in 7 of
-these it was driving onto a crossing at full speed. So the next line was easy to write. It was tried once, with the same 0.8 m/s
-as the corner rule, on 260 days that nobody had looked at before (`--first-day 1000`). It does what it should. It is not in the
-rulebook, because the lab does not wave it through: one wait of 62 seconds is too long, and one is too few to blame the
-line for it. Whether a third fewer late sightings are worth
-that is not a question for a program.
+## The sixth line: from a gap to a rule
+
+The sixth example came out of the lab itself, and it is in the rulebook now. This is how it got there.
+
+1. **The lab showed the gap.** Nobody had asked. Its numbers said that the rulebook of that time, without any change, came upon
+   somebody too late almost five times an hour. In 10 of the 13 cases on the first 60 days, `blind_corner` did not apply to the
+   step it was on; in 7 of these it was driving onto a crossing at full speed.
+2. **One line was proposed.** Slow down before every crossing, with the same 0.8 m/s as the corner rule. It was tried once, on 260
+   days that nobody had looked at before (`--first-day 1000`).
+3. **The verdict was "not decided".** The line does what it should: a third fewer late sightings, for 3 % fewer jobs. But on one
+   day the robot stood still for 62 seconds. That is too long, and one day is too few to say whether the line is to blame.
+4. **So that day was driven again.** A box had fallen on the only cell from which the station can be reached, and lay there for a
+   minute. Then the world was copied, dice included, up to 20 seconds before the wait, and the old rulebook took over in the copy.
+   It waited just as long. The box was the cause, not the line.
+5. **A person said yes.** Whether fewer late sightings are worth 3 % fewer jobs is not a question for a program.
+
+On 260 more days that nobody had looked at (`--first-day 2000`), the old rulebook against the new one:
+
+| | without the line | with it |
+|---|---|---|
+| people seen too late to stop, per hour | 4.0 | 2.3 |
+| jobs per hour | 85.3 | 83.1 |
+| people waiting for the robot, minutes per hour | 0.68 | 0.85 |
+| longest standstill | 60 s | 65 s, again behind a box in front of a station; in a copy of that day the old rulebook waits just as long |
+| contacts | 0 | 0 |
+
+**The gap is smaller, not closed.** The robot still sees somebody too late to stop two to three times an hour.
+
+The [proposal](../proposals/slow-onto-crossings.yaml) now says `adopted: true`. With that, the lab compares the rulebook with
+itself before that line, so the decision can still be checked. The [report](rule-lab/slow-onto-crossings.html) is the one the
+decision was based on.
 
 ## How it decides
 
@@ -100,25 +125,37 @@ second says nothing about a single decision. Instead:
 
 ```bash
 python -m saplan.lab check               # names, stations, how often each rule matters
-python -m saplan.lab check --take-out    # also: what breaks without it (about ten minutes)
+python -m saplan.lab check --take-out    # also: what breaks without it (ten minutes; twice that on a busy laptop)
 ```
 
 The engine skips a rule whose fact is misspelled, without a word. The check does not. It also makes sure that every station
 can still be served, and names the rules that together make one unreachable. Every proposal goes through these checks
 before a single metre is driven.
 
-Today's rulebook passes: every name exists, and all 18 stations can be served. Then every rule is left out in turn: in 223
+Today's rulebook passes: every name exists, and all 18 stations can be served. Then every rule is left out in turn: in 225
 decisions sampled from 4 days, in one run with several robots, and on the same 32 days each.
 
 | Without it | Rules |
 |---|---|
-| something on the list breaks | `blocked` (it runs into things), `people_first` (22 contacts instead of none), `slow_near_people`, `walkway`, `blind_corner` |
-| days go differently, but nothing on the list breaks | `private_station`, `give_way_crossing`, `zone_speed`, the four about where to stop, `travel_direction`, `lane_change`, `turning` |
+| something on the list breaks | `blocked` (it runs into things), `people_first` (18 contacts instead of none), `slow_near_people` |
+| days go differently, but 32 days do not show that anything on the list breaks | `private_station`, `give_way_crossing`, `walkway`, `blind_corner`, `slow_onto_crossings`, `zone_speed`, the four about where to stop, `travel_direction`, `lane_change`, `turning` |
 | only robots among themselves notice | `reserved_space` |
 | nothing changes at all | `right_of_way` |
 
-`right_of_way` is close to dead: in another sample of 687 decisions with several robots it changed one. The second row is
-not a list of rules to delete. It says that these requirements, on these days, give no reason to keep them.
+The second row is not a list of rules to delete. The report writes "nothing on the list breaks" there, but it also says so when
+32 days are too few to tell. We drove 260 days without three of these rules, and each time something got worse:
+
+| Without it, on 260 days | | with it | without it |
+|---|---|---|---|
+| `blind_corner` | people seen too late to stop, per hour | 3.2 | 8.4 |
+| `walkway` | minutes per hour that people wait for the robot | 0.9 | 2.0 |
+| `slow_onto_crossings` | people seen too late to stop, per hour (days 2000 to 2259) | 2.3 | 4.0 |
+
+Before the crossing rule was added, 32 days were enough to show it for the first two. That fits with the crossing rule slowing
+the robot down in some of the same places, but we did not test the reason.
+
+`right_of_way` is close to dead: in another sample of 687 decisions with several robots, taken with the rulebook before the
+crossing rule, it changed one.
 
 ![The rulebook check: how many decisions each rule changes, and what breaks without it.](rule-lab/check.png)
 

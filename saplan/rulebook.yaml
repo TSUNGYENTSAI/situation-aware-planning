@@ -21,6 +21,7 @@ rules:
   - {id: walkway,           cost: 1, level: courtesy, limit: 0.6, where: on_walkway, why: "the walkway is for people"}
   # places
   - {id: blind_corner,      limit: 0.8,    where: at_blind_corner,        why: "blind corner ahead"}
+  - {id: slow_onto_crossings, limit: 0.8,  where: onto_a_crossing,        why: "crossing ahead"}
   - {id: zone_speed,        limit: zone,   where: in_speed_zone,          why: "slow zone"}
   - {id: keep_junction_clear, no_stop: true, where: in_junction,          why: "never stop inside a junction"}
   - {id: keep_crossing_clear, no_stop: true, where: in_crossing,          why: "never stop on a crossing"}
