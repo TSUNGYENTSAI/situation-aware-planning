@@ -188,3 +188,15 @@ def test_it_only_waits_where_waiting_is_allowed(seed):
 def test_what_happens_to_the_robot_does_not_depend_on_what_it_does():
     a, b = (Simulation("scenes/shared_warehouse.yaml", Rulebook(overrides=o), seed=1, explain=False) for o in (None, {"speed": 0.8}))
     assert a.dice.random() == b.dice.random() and [m.pos for m in a.movers] == [m.pos for m in b.movers]
+
+
+def test_it_slows_down_before_every_crossing_even_if_nobody_is_there():
+    from saplan.world import load_scene
+    scene = dict(load_scene("scenes/shared_warehouse.yaml"), walkers=0, forklifts=0, litter=None)
+    sim = Simulation(scene, seed=0, explain=False)
+    sim.run(180)
+    steps = {s.t0: s for f in sim.log for s in f["robots"]["R1"]["steps"][:1] if s.t0 == f["t"]}.values()
+    onto = [s for s in steps if sim.world.has(s.b, "crossing") and not sim.world.has(s.a, "crossing")]
+    assert len(onto) >= 5 and any(not sim.world.has(s.b, "blind") for s in onto)     # not only where a blind corner says so anyway
+    assert all(s.limit <= 0.8 for s in onto)
+    assert any(s.limit > 0.8 for s in steps)                                    # and only there: elsewhere it drives at full speed

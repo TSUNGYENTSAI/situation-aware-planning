@@ -45,6 +45,10 @@ def at_blind_corner(w, me, s):
     return w.has(s.b, "blind")
 
 @static
+def onto_a_crossing(w, me, s):
+    return w.has(s.b, "crossing") and not w.has(s.a, "crossing")
+
+@static
 def against_lane(w, me, s):
     dirs = w.places[s.b].dirs
     return s.a != s.b and BACK[s.heading] in dirs and s.heading not in dirs

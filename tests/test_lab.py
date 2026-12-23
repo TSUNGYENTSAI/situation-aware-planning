@@ -146,6 +146,17 @@ def test_the_example_proposals_are_written_correctly():
         assert not check.wording(change.load(file).books(load_scene("scenes/shared_warehouse.yaml"))[1].data), file
 
 
+def test_an_adopted_proposal_is_what_the_rulebook_says_and_can_still_be_judged():
+    """The rulebook has the line by now. Against that the proposal would change nothing, and nobody could check the decision."""
+    adopted = change.load("proposals/slow-onto-crossings.yaml")
+    before, after = adopted.books()
+    assert adopted.after == DEFAULT.read_text()
+    assert "slow_onto_crossings" not in before.rules and [sign for sign, _ in adopted.diff() if sign != " "] == ["+"]
+    assert {**before.rules, "slow_onto_crossings": after.rules["slow_onto_crossings"]} == after.rules
+    driver, scene = days.drivers((before, after)), dict(load_scene(SHARED), walkers=0, forklifts=0, litter=None)
+    assert days.day(scene, 0, 240, driver, "today")["differed"]                 # and the line does something
+
+
 def test_a_change_can_be_judged_on_other_days():
     wanted = {"days": {"scene": DETOUR, "seconds": 45, "number": 1, "examined": 1}, "sure": 95, "requirements": []}
     result = study(change.load("proposals/walkway-price.yaml"), wanted, first=7, workers=1)
