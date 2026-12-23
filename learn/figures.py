@@ -147,7 +147,7 @@ def _panel(fig, left, sim, paths, i, k, first, centre, title, wrong, vetoes):
              va="center", ha="right")
 
 
-def gif(seed=574, first=50, last=190, centre=(22.6, 14.0), every=2):
+def gif(seed=508, first=104, last=218, centre=(26.0, 14.6), every=2):
     case = "new rule: forbid"
     sims = [simulate(case, who, seed, last * TICK + 3) for who in ("network", "network + guard")]
     paths = [_smooth(sim, first, last) for sim in sims]
