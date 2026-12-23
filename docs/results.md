@@ -10,7 +10,7 @@ forklifts, and things dropped at random that it does not know about until it see
 ![Contacts, jobs done and seconds blocking the way, with all rules and with groups of rules taken out.](rules.png)
 
 - **With all rules** the robot never touched anybody while moving, in 32 runs of 5 minutes, and never came closer than 15 cm.
-- **Without the rules about people** it touched somebody in 24 of the 32. Those rules cost about one job in nine.
+- **Without the rules about people** it touched somebody in 18 of the 32. Those rules cost about one job in eight.
 - **The rules about where to stop** make almost no difference to a robot on its own. They start to matter when robots meet.
 
 **A wide count is worth it.** An earlier version looked just as good in 32 runs, and only 128 more showed that it brushed
@@ -23,7 +23,7 @@ What "no contact" leaves out:
 - The robot stops at once when somebody steps in front of it. A real one needs room to brake. By that measure it still meets
   people too late; the [rule lab](rule-lab.md) counts how often.
 - Contacts are counted on the plan the robot follows, not on the smooth path of the [controller](how-it-works.md#from-cells-to-motion).
-- Sometimes a person leaves the robot no choice but to stop where it should not, on average for about 12 seconds in 5 minutes.
+- Sometimes a person leaves the robot no choice but to stop where it should not, on average for about 11 seconds in 5 minutes.
 
 ## How far to look
 

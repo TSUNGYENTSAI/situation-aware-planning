@@ -55,7 +55,7 @@ somebody wrote.
 Part of every plan is reserved, and the reserved part may only end where stopping is allowed. In an open lane that is
 anywhere, so three seconds are enough. A one-lane aisle has no such place, so the robot looks to the far end before it enters.
 
-![Three moments of one drive. Open lane: 3 seconds. Junction and crossing ahead: 7 seconds. One-lane aisle: 18 seconds.](look_ahead.png)
+![Three moments of one drive. Open lane: 3 seconds. Junction and crossing ahead: 8 seconds. One-lane aisle: 19 seconds.](look_ahead.png)
 
 Whether this helps is another question. For a single robot it hardly does: see [the results](results.md#how-far-to-look).
 

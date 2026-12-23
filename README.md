@@ -46,15 +46,15 @@ One rule of each kind, shortened:
 
 In simulation, among 9 people, 2 forklifts, and things on the floor that the robot only knows once it sees them:
 
-- **No contact while moving in 300 runs**, 20 hours of driving. But this robot stops at once, and a real one has to brake. By that measure it still [sees people too late](docs/rule-lab.md) four to five times an hour.
-- **Without the rules about people**, it touched somebody in 24 of 32 runs. With them in none, for about one job in nine.
+- **No contact while moving in 300 runs**, 20 hours of driving. But this robot stops at once, and a real one has to brake. By that measure it still [sees people too late](docs/rule-lab.md) two to three times an hour.
+- **Without the rules about people**, it touched somebody in 18 of 32 runs. With them in none, for about one job in eight.
 - **For a single robot, the varying look-ahead makes no real difference.** A fixed 3 seconds does as many jobs. With several robots, in scenes without people, 3 seconds end in gridlock. (6 runs each.)
 
 [More results, and what they leave out](docs/results.md)
 
 ## Why not just learn it end to end?
 
-I tried, on a small scale. A network learned to drive by watching the planner. In the building it was trained in, it does about as many jobs, and breaks a rule about once in 140 decisions. Then I changed one line of the rulebook:
+I tried, on a small scale. A network learned to drive by watching the planner. In the building it was trained in, it does about as many jobs, and breaks a rule about once in 110 decisions. Then I changed one line of the rulebook:
 
 ![One line changed after training. The search goes round through the next aisle. The network alone drives past the box against the lane. The network with the rulebook as a guard breaks no rule, but circles in front of the box and never arrives.](learn/detour.png)
 
@@ -64,7 +64,9 @@ The network gets lanes and people as clean input, not pixels. [More on the compa
 
 ## What does a changed rule break?
 
-"It crawls round every corner and there is hardly ever anybody there." So why not take the blind-corner rule out? The [rule lab](docs/rule-lab.md) drove both rulebooks through the same 260 random days of 4 minutes. Without the rule: 6 % more jobs, no contact. Rejected all the same, because people were seen too late to stop about twice as often.
+"It crawls round every corner and there is hardly ever anybody there." So why not take the blind-corner rule out? The [rule lab](docs/rule-lab.md) drove both rulebooks through the same 260 random days of 4 minutes. Without the rule: 6 % more jobs, no contact. Rejected all the same, because people were seen too late to stop more than two and a half times as often.
+
+It works the other way round, too. The lab's own numbers showed that the robot saw people too late, and often at crossings. One new line, slow down before every crossing, took away about a third of all these moments and cost 3 % of the jobs. It is in the rulebook now. [How that was decided](docs/rule-lab.md#the-sixth-line-from-a-gap-to-a-rule)
 
 ## What it is not
 
@@ -87,8 +89,8 @@ pip install -e ".[dev]"
 
 # half a minute among people, as an animation: out/run.gif
 python -m saplan scenes/shared_warehouse.yaml --seed 19 --start 52 --seconds 82 --follow
-# without the blind-corner rule, on 32 of the 260 days, as a report: out/full-speed-round-corners.html
-python -m saplan.lab proposals/full-speed-round-corners.yaml
+# without the blind-corner rule, on 160 of the 260 days, as a report: out/full-speed-round-corners.html (a few minutes)
+python -m saplan.lab proposals/full-speed-round-corners.yaml --days 160
 # the tests
 pytest
 ```
