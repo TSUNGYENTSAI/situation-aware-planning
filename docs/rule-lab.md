@@ -1,3 +1,6 @@
+<!-- UNFINISHED BRANCH. Here the default rulebook has `slow_onto_crossings`, but the first five examples, the table of the check,
+     the pictures and two of the reports in rule-lab/ were still measured without it. See the message of the commit that added this. -->
+
 # The rule lab
 
 **Change one line of the rulebook, and see what it does to behaviour before anybody accepts it.**
@@ -47,7 +50,7 @@ driving, under each of the two rulebooks (`--days 260`, about six minutes).
 | "It keeps stopping on the main roads. Let it wait somewhere else." | new rule `no_stop` where `on_main_road`, and a [new fact](../proposals/new_facts.py) of 3 lines | **Accept** | 22 % less standing on main roads, and nothing on the list breaks |
 | "I don't want to see it on the walkway. Make that cost a lot more." | `walkway`: `cost: 1` → `cost: 5` | **Changes nothing** | it never drove there to begin with: the price already ranks above any amount of saved time |
 | "Nobody gets past it in the narrow aisles. Can it stay out?" | new rule `forbid` where `in_narrow_aisle`, new fact of 3 lines | **Reject**, before driving | stations S3 to S6 could not be served any more |
-| "Five times an hour it comes upon somebody too late to stop. Can it be more careful before crossings?" | new rule `limit: 0.8` where `onto_a_crossing`, new fact of 3 lines | **Not decided** | a third fewer late sightings (4.3 → 2.9 per hour) for 3 % fewer jobs, but on one day it stood still for 62 s, and 60 is the limit |
+| "Five times an hour it comes upon somebody too late to stop. Can it be more careful before crossings?" | new rule `limit: 0.8` where `onto_a_crossing`, new fact of 3 lines | **Not decided**, then adopted by a person | a third fewer late sightings (4.3 → 2.9 per hour) for 3 % fewer jobs, but on one day it stood still for 62 s, and 60 is the limit |
 
 Three reports to open: [full speed round corners](rule-lab/full-speed-round-corners.html),
 [no waiting on the main roads](rule-lab/no-waiting-on-main-roads.html) and
@@ -63,13 +66,24 @@ would settle it. They did: 4.8 → 4.8 (the 32 days are part of the 260). The ot
 The first five examples are picked: about 25 changes were tried first, on other days than the ones reported, and these five
 have something to show.
 
-**The sixth came out of the lab itself.** Looking at its numbers, today's rulebook also comes upon somebody too late almost
-five times an hour. In 10 of the 13 cases on the first 60 days, `blind_corner` did not apply to the step it was on; in 7 of
-these it was driving onto a crossing at full speed. So the next line was easy to write. It was tried once, with the same 0.8 m/s
-as the corner rule, on 260 days that nobody had looked at before (`--first-day 1000`). It does what it should. It is not in the
-rulebook, because the lab does not wave it through: one wait of 62 seconds is too long, and one is too few to blame the
-line for it. Whether a third fewer late sightings are worth
-that is not a question for a program.
+**The sixth came out of the lab itself, and it is in the rulebook now.** Looking at its numbers, the rulebook of that time also came
+upon somebody too late almost five times an hour. In 10 of the 13 cases on the first 60 days, `blind_corner` did not apply to the
+step it was on; in 7 of these it was driving onto a crossing at full speed. So the next line was easy to write. It was tried once,
+with the same 0.8 m/s as the corner rule, on 260 days that nobody had looked at before (`--first-day 1000`). It does what it should.
+Still the lab did not wave it through: one wait of 62 seconds is too long, and one is too few to blame the line for it.
+
+So somebody had to look. That day was driven again. A box had fallen on the only cell from which the station can be reached, and
+stayed there for a minute. Then the world was copied, dice included, up to 20 seconds before the wait, and the old rulebook took
+over in the copy: it waited just as long. The line was not to blame.
+
+What was left is not a question for a program: are a third fewer late sightings worth 3 % fewer jobs? A person said yes. On 260
+more days that nobody had looked at (`--first-day 2000`), old against new: 4.0 → 2.3 late sightings per hour, 3 % fewer jobs, no
+contact with either. People stood a little longer to let the robot pass, 0.9 instead of 0.7 minutes per hour. One day again had a
+wait of more than a minute, 65 seconds, again behind a box in front of a station, and again the old rulebook waits just as long
+in a copy of that day.
+
+The [proposal](../proposals/slow-onto-crossings.yaml) now says `adopted: true`. With that, the lab compares the rulebook with
+itself before that line, so the decision can still be checked. The report is the one the decision was based on.
 
 ## How it decides
 
