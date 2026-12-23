@@ -12,11 +12,9 @@ Here is one aisle, with a box in the way. In the [rulebook](saplan/rulebook.yaml
 
 ![The same aisle three times. With the normal rulebook the robot borrows the other lane to pass a box. With travel direction as a hard rule it goes round through the next aisle. With left-hand traffic it does the mirror image.](docs/rulebook.png)
 
-## Where the idea comes from
+Swap the travel direction in the map instead, and the robot drives on the left, with the same rules and the same code.
 
-The third drive above repeats the main test of my 2021 master's thesis: swap the travel direction in the map, leave the planner alone, and the robot drives on the left. But what to do in each situation I still wrote by hand, and overtaking was a sequence of phases. In a situation I had not thought of, it could get stuck.
-
-So here I no longer write down what to do. I write down what must hold, and the search finds what to do. [From the thesis to this project](docs/from-thesis.md)
+The idea comes from my 2021 master's thesis on situation-aware motion planning; the implementation is new. [How the two compare](docs/from-thesis.md)
 
 ## Try it yourself
 
@@ -97,6 +95,6 @@ pytest
 
 ## Who made it
 
-The idea comes from my master's thesis; the implementation is new. The direction is mine, and the code was written together with Claude. [Work it builds on](docs/how-it-works.md#what-it-stands-on)
+The direction is mine, and the code was written together with Claude. [Work it builds on](docs/how-it-works.md#what-it-stands-on)
 
 MIT licence.
