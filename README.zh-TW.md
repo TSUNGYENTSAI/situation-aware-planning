@@ -8,6 +8,10 @@
 
 ![一台機器人在人車共用的倉庫裡行駛，旁邊的標籤寫著此刻是哪條規則在影響它的計畫。](docs/hero.gif)
 
+[![影片：How Robots Navigate Human-Shared Environments，在 YouTube 開啟。](docs/film.png)](https://youtu.be/yxL8-Q3U0xI)
+
+**[看影片](https://youtu.be/yxL8-Q3U0xI)**（4 分半，英文旁白與字幕）：機器人知道什麼、規則怎麼把這些變成計畫、一條規則的代價，以及這個規劃器會卡在哪裡。
+
 下面這條走道上有一個箱子。在[規則手冊](saplan/rulebook.yaml)裡，逆向行駛是有代價的，所以機器人只會暫時借用對向車道。把代價改成禁止，同一個搜尋器就會改走另一條走道：
 
 ![同一條走道三次。原本的規則：借對向車道繞過箱子。把行車方向改成硬性規則：改走旁邊的走道。改成靠左行駛：做出鏡像的動作。](docs/rulebook.png)

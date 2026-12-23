@@ -8,6 +8,10 @@
 
 ![One robot in a warehouse it shares with people. A label next to it says which rule shapes its plan at that moment.](docs/hero.gif)
 
+[![The film: How Robots Navigate Human-Shared Environments. Opens on YouTube.](docs/film.png)](https://youtu.be/yxL8-Q3U0xI)
+
+**[Watch the film](https://youtu.be/yxL8-Q3U0xI)** (4½ minutes, English): what the robot knows, how rules turn that into a plan, what a rule costs, and where this planner gets stuck.
+
 Here is one aisle, with a box in the way. In the [rulebook](saplan/rulebook.yaml), driving against the lane has a price, so the robot borrows the other lane for a moment. Turn the price into a ban, and the same search goes round:
 
 ![The same aisle three times. With the normal rulebook the robot borrows the other lane to pass a box. With travel direction as a hard rule it goes round through the next aisle. With left-hand traffic it does the mirror image.](docs/rulebook.png)
