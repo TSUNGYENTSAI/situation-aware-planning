@@ -42,7 +42,7 @@ Four lines of the [rulebook](../saplan/rulebook.yaml), one of each kind:
 
 `where` names a fact about the world, such as "somebody will be there". A fact is a few lines of Python in
 [`facts.py`](../saplan/facts.py) and decides nothing. What follows from it is written in the
-rulebook.
+rulebook. The idea of describing a situation by such facts comes [from my thesis](from-thesis.md).
 
 Costs live on levels that are compared in order, so no amount of saved time ever buys a drive across the walkway. If the
 walkway is the only way through, the robot does use it, slowly.
