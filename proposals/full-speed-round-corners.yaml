@@ -1,5 +1,5 @@
-# Verdict on 260 days: reject. More jobs, but people seen too late to stop: 9.5 instead of 4.8 per hour.
-# python -m saplan.lab proposals/full-speed-round-corners.yaml --days 260     (32 days, the default, say the same)
+# Verdict on 260 days: reject. More jobs, but people seen too late to stop: 8.4 instead of 3.2 per hour.
+# python -m saplan.lab proposals/full-speed-round-corners.yaml --days 260     (on 32 days, the default, it is "not decided yet")
 title: Full speed round corners
 request: "It crawls round every single corner and there is hardly ever anybody there. Take that out and we get more done."
 remove: [blind_corner]
